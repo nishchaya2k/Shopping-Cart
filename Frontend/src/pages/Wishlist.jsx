@@ -17,13 +17,19 @@ import { clearWishlist } from "../redux/Slices/WishlistSlice";
 const Wishlist = () => {
   const dispatch = useDispatch();
   const ids = useSelector((state) => state.wishlist?.ids ?? []);
-  const { data: products, loading } = useFetch("products");
+  // Only fetch the saved products, in one request
+  const { data, loading } = useFetch(ids.length ? "products" : null, {
+    ids: ids.join(","),
+    limit: 100,
+  });
 
   const wishlistProducts = useMemo(() => {
-    if (!products?.length || !ids.length) return [];
+    const products = data?.products ?? [];
+    if (!products.length || !ids.length) return [];
+    // Keep the order the user saved them in
     const byId = new Map(products.map((p) => [p.id, p]));
     return ids.map((id) => byId.get(id)).filter(Boolean);
-  }, [products, ids]);
+  }, [data, ids]);
 
   const count = wishlistProducts.length;
 

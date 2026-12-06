@@ -15,7 +15,7 @@ const MobileFilterDrawer = ({
   onClose,
   filters,
   actions,
-  facets,
+  categories,
   visibleCount,
   hasActive,
 }) => {
@@ -72,7 +72,7 @@ const MobileFilterDrawer = ({
           <FilterSidebar
             filters={filters}
             actions={actions}
-            facets={facets}
+            categories={categories}
             hasActive={hasActive}
             variant="bare"
           />

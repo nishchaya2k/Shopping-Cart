@@ -3,10 +3,13 @@ import useFetch from "../../hooks/useFetch";
 import ProductCard from "../../components/Body/Product";
 import { ProductCardSkeleton } from "../../components/ShimmerCard/ShimmerCard";
 
-const RelatedProducts = ({ category, selectedPost }) => {
-  const { data, loading } = useFetch(`products/category/${category}`);
+const RELATED_PARAMS = { limit: 8 };
 
-  const filteredData = data?.filter((post) => post.id !== selectedPost.id);
+const RelatedProducts = ({ productId }) => {
+  const { data: filteredData, loading } = useFetch(
+    `products/${productId}/related`,
+    RELATED_PARAMS
+  );
 
   if (!loading && (!filteredData || filteredData.length === 0)) {
     return null;

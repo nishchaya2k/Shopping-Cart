@@ -31,12 +31,24 @@ const toPositiveInt = (value, fallback, name) => {
 
 /**
  * GET /api/v1/products
- * Query: category (comma separated), minPrice, maxPrice, q, sort, page, limit
+ * Query: category (comma separated), minPrice, maxPrice, q, sort, page, limit,
+ *        ids (comma separated product ids, used by the wishlist)
  */
 const getAllProducts = asyncHandler(async (req, res) => {
-  const { category, minPrice, maxPrice, q, sort = "featured" } = req.query;
+  const { category, minPrice, maxPrice, q, ids, sort = "featured" } = req.query;
 
   const filter = { isActive: true };
+
+  if (ids) {
+    const idList = String(ids)
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (idList.some((id) => !mongoose.isValidObjectId(id))) {
+      throw new ApiError(400, "ids must be valid product ids");
+    }
+    filter._id = { $in: idList };
+  }
 
   if (category) {
     const categories = String(category)

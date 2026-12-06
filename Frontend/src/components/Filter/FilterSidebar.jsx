@@ -3,7 +3,6 @@ import FilterCategory from "./FilterCategory";
 import PriceRangeFilter from "./SliderOption";
 import FilterSection from "./FilterSection";
 import Button from "../ui/Button";
-import { CATEGORIES } from "../../config/categories";
 import { PRICE_RANGE } from "../../config/priceRange";
 import { cn } from "../../utils/cn";
 
@@ -19,7 +18,7 @@ const isPriceDefault = (range) =>
 const FilterSidebar = ({
   filters,
   actions,
-  facets,
+  categories = [],
   hasActive = false,
   className,
   variant = "card",
@@ -44,10 +43,12 @@ const FilterSidebar = ({
 
       <FilterSection id="filter-categories" title="Categories">
         <FilterCategory
-          categories={CATEGORIES}
+          categories={categories}
           selected={filters.categories}
           onToggle={actions.toggleCategory}
-          getCount={facets?.byCategory ? (v) => facets.byCategory[v] ?? 0 : undefined}
+          getCount={(value) =>
+            categories.find((c) => c.value === value)?.count ?? 0
+          }
         />
       </FilterSection>
 
