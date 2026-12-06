@@ -12,8 +12,8 @@ import {
 import RatingStars from "./StarReviews";
 import Badge from "../ui/Badge";
 import IconButton from "../ui/IconButton";
-import { add, remove } from "../../redux/Slices/CartSlice";
 import { toggleWishlist } from "../../redux/Slices/WishlistSlice";
+import useCart from "../../hooks/useCart";
 import { cn } from "../../utils/cn";
 import { formatCategoryLabel, formatCurrency, truncate } from "../../utils/format";
 import {
@@ -31,11 +31,11 @@ import {
 const ProductCard = ({ id, post }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { cart } = useSelector((state) => state.cart);
+  const cart = useCart();
   const wishlistIds = useSelector((state) => state.wishlist?.ids ?? []);
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  const inCart = cart.some((entry) => entry.item.id === post.id);
+  const inCart = cart.isInCart(post.id);
   const inWishlist = wishlistIds.includes(post.id);
   const stock = getStockState(post);
   const discount = getDiscountPercent(post);
@@ -50,14 +50,14 @@ const ProductCard = ({ id, post }) => {
     }
   };
 
-  const handleCart = (event) => {
+  const handleCart = async (event) => {
     event.stopPropagation();
     if (outOfStock) return;
     if (inCart) {
-      dispatch(remove({ post }));
-      toast("Removed from cart", { icon: "🗑️" });
-    } else {
-      dispatch(add({ post, quantity: 1 }));
+      if (await cart.remove(post)) {
+        toast("Removed from cart", { icon: "🗑️" });
+      }
+    } else if (await cart.add(post)) {
       toast.success("Added to cart");
     }
   };

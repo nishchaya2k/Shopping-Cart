@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
 import { FiArrowRight, FiShoppingBag } from "react-icons/fi";
 
 import Navbar from "../components/Header/Navbar";
@@ -8,13 +7,14 @@ import CartItem from "../components/Body/CartItem";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/Body/EmptyState";
 import { formatCurrency } from "../utils/format";
+import useCart from "../hooks/useCart";
 
 const SHIPPING_THRESHOLD = 50;
 const SHIPPING_FEE = 5.99;
 const TAX_RATE = 0.08;
 
 const Cart = () => {
-  const { cart } = useSelector((state) => state.cart);
+  const { items: cart } = useCart();
 
   const totals = useMemo(() => {
     const itemCount = cart.reduce((acc, c) => acc + c.quantity, 0);
@@ -50,9 +50,9 @@ const Cart = () => {
               className="rounded-2xl border border-ink-200/80 bg-white shadow-card lg:col-span-2"
             >
               <ul className="divide-y divide-ink-200/70">
-                {cart.map((cartItem, index) => (
+                {cart.map((cartItem) => (
                   <li key={cartItem.item.id} className="px-5 py-5 sm:px-6">
-                    <CartItem post={cartItem.item} itemIndex={index} />
+                    <CartItem post={cartItem.item} quantity={cartItem.quantity} />
                   </li>
                 ))}
               </ul>
