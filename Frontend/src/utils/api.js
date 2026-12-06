@@ -1,5 +1,6 @@
 import axios from "axios";
 import { fetchFromFakeStore } from "./fakeStoreFallback";
+import { getAccessToken } from "./authToken";
 
 const API_URL = process.env.REACT_APP_API_URL;
 
@@ -10,10 +11,18 @@ export const BASE_URL = API_URL || "http://localhost:8000/api/v1";
 // fake store, instead of trying localhost on every visitor's machine.
 let useFallbackOnly = process.env.NODE_ENV === "production" && !API_URL;
 
-const api = axios.create({
+export const api = axios.create({
   baseURL: BASE_URL,
   withCredentials: true,
   timeout: 8000,
+});
+
+// Send the saved access token on every request. Cookies do the same job,
+// but some browsers block cookies between different domains.
+api.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
 });
 
 const cleanParams = (params) =>
@@ -23,7 +32,7 @@ const cleanParams = (params) =>
     ),
   );
 
-const toError = (err) => {
+export const toError = (err) => {
   const error = new Error(
     err?.response?.data?.message ||
       err?.message ||
