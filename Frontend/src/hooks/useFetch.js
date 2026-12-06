@@ -35,11 +35,12 @@ const useFetch = (endpoint, params) => {
 
     fetchDataFromApi(endpoint, JSON.parse(paramsKey), controller.signal)
       .then((res) => {
+        if (controller.signal.aborted) return;
         setData(res);
         setLoading(false);
       })
       .catch((err) => {
-        if (axios.isCancel(err)) return;
+        if (axios.isCancel(err) || controller.signal.aborted) return;
         setData(null);
         setError(err.message);
         setStatus(err.status ?? null);

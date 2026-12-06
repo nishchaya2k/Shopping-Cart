@@ -53,3 +53,7 @@ REACT_APP_API_URL=https://your-backend-url/api/v1
 ```
 
 (On Vercel, add `REACT_APP_API_URL` under Project Settings > Environment Variables.)
+
+If the backend can't be reached or returns a server error, the frontend falls back to https://fakestoreapi.com
+automatically (see `Frontend/src/utils/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
+uses the fake store directly.
