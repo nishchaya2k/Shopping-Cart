@@ -15,7 +15,8 @@ Backend/    Express 5 + Mongoose API (same setup as streamify-backend)
 
 ```bash
 cd Backend
-# create .env with: PORT, MONGODB_URI, CROSS_ORIGIN
+# create .env with: PORT, MONGODB_URI, CROSS_ORIGIN,
+# ACCESS_TOKEN_SECRET, ACCESS_TOKEN_EXPIRY, REFRESH_TOKEN_SECRET, REFRESH_TOKEN_EXPIRY
 npm install
 npm run dev
 ```
@@ -36,6 +37,13 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/products/:productId` | Single product |
 | GET | `/api/v1/products/:productId/related` | Same category, `limit` (max 20) |
 | GET | `/api/v1/categories` | Category names with product counts |
+| POST | `/api/v1/users/register` | `{ fullName, email, password }` (8+ chars). Creates the account and logs in |
+| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns them too |
+| POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie (or `body.refreshToken`) |
+| POST | `/api/v1/users/logout` | Needs login. Clears cookies and the stored refresh token |
+| GET | `/api/v1/users/me` | Needs login. The current user |
+
+Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
 
 ### Frontend
 
@@ -65,7 +73,7 @@ Two Vercel projects from this one repo:
 | Project | Root Directory | Environment variables |
 | --- | --- | --- |
 | Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
-| Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app` |
+| Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app`, `NODE_ENV=production`, `ACCESS_TOKEN_SECRET`, `ACCESS_TOKEN_EXPIRY`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRY` |
 
 The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
 In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.
