@@ -5,9 +5,17 @@ import { errorHandler, notFound } from "./middlewares/error.middleware.js";
 
 const app = express();
 
+// CROSS_ORIGIN can be "*" (allow any origin) or a comma-separated list of URLs.
+// Browsers reject a literal "*" when credentials (cookies) are sent, so for "*"
+// we reflect the request's origin instead.
+const crossOrigin = process.env.CROSS_ORIGIN || "*";
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN,
+    origin:
+      crossOrigin === "*"
+        ? true
+        : crossOrigin.split(",").map((url) => url.trim()),
     credentials: true,
   })
 );

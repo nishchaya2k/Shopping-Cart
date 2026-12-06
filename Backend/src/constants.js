@@ -1,1 +1,1 @@
-export const DB_NAME = "shopping-cart";
+export const DB_NAME = "ShoppingCart";
