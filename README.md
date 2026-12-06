@@ -15,7 +15,7 @@ Backend/    Express 5 + Mongoose API (same setup as streamify-backend)
 
 ```bash
 cd Backend
-cp .env.sample .env   # then fill in the values
+# create .env with: PORT, MONGODB_URI, CROSS_ORIGIN
 npm install
 npm run dev
 ```
