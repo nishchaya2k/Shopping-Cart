@@ -57,3 +57,15 @@ REACT_APP_API_URL=https://your-backend-url/api/v1
 If the backend can't be reached or returns a server error, the frontend falls back to https://fakestoreapi.com
 automatically (see `Frontend/src/utils/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
 uses the fake store directly.
+
+## Deploy (Vercel)
+
+Two Vercel projects from this one repo:
+
+| Project | Root Directory | Environment variables |
+| --- | --- | --- |
+| Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
+| Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app` |
+
+The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
+In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.

@@ -2,6 +2,8 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
+import connectDB from "./db/index.js";
+import { ApiError } from "./utils/ApiError.js";
 
 const app = express();
 
@@ -32,6 +34,18 @@ import categoryRouter from "./routes/category.routes.js";
 
 //routes declaration
 app.use("/api/v1/healthcheck", healthcheckRouter);
+
+// Every route below needs MongoDB. connectDB() reuses an open connection,
+// so this only does real work on the first request (or after a drop).
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch {
+    next(new ApiError(503, "Database is unavailable, please try again"));
+  }
+});
+
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/categories", categoryRouter);
 
@@ -42,3 +56,6 @@ app.use(notFound);
 app.use(errorHandler);
 
 export { app };
+
+// Vercel runs the default export as a serverless function
+export default app;
