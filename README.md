@@ -42,6 +42,12 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie (or `body.refreshToken`) |
 | POST | `/api/v1/users/logout` | Needs login. Clears cookies and the stored refresh token |
 | GET | `/api/v1/users/me` | Needs login. The current user |
+| GET | `/api/v1/cart` | Needs login. Cart items with product details + `totals` (subtotal, shipping, tax, total) |
+| POST | `/api/v1/cart/items` | Needs login. `{ productId, quantity = 1 }` adds to the cart |
+| PATCH | `/api/v1/cart/items/:productId` | Needs login. `{ quantity }` sets it (0 removes) |
+| DELETE | `/api/v1/cart/items/:productId` | Needs login. Removes one item |
+| DELETE | `/api/v1/cart` | Needs login. Empties the cart |
+| POST | `/api/v1/cart/merge` | Needs login. `{ items: [{ productId, quantity }] }` moves a guest cart in after sign in |
 
 Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
 

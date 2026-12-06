@@ -14,3 +14,9 @@ export const PRODUCT_SORT_OPTIONS = {
 
 export const DEFAULT_PAGE_LIMIT = 20;
 export const MAX_PAGE_LIMIT = 100;
+
+// Cart pricing (same numbers the Cart page showed before)
+export const FREE_SHIPPING_THRESHOLD = 50;
+export const SHIPPING_FEE = 5.99;
+export const TAX_RATE = 0.08;
+export const MAX_QUANTITY_PER_ITEM = 10;
