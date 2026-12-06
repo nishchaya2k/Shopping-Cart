@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-hot-toast";
 import {
@@ -25,6 +25,7 @@ import Navbar from "../../components/Header/Navbar";
 import RatingStars from "../../components/Body/StarReviews";
 import RelatedProducts from "./RelatedProducts";
 import Skeleton from "../../components/ui/Skeleton";
+import EmptyState from "../../components/Body/EmptyState";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import IconButton from "../../components/ui/IconButton";
@@ -46,7 +47,7 @@ const SOCIAL_LINKS = [
 
 const SinglePage = () => {
   const { id } = useParams();
-  const { data: post, loading } = useFetch(`products/${id}`);
+  const { data: post, loading, error } = useFetch(`products/${id}`);
   const dispatch = useDispatch();
   const { cart } = useSelector((state) => state.cart);
   const wishlistIds = useSelector((state) => state.wishlist?.ids ?? []);
@@ -80,7 +81,18 @@ const SinglePage = () => {
     <>
       <Navbar />
       <main className="container-page py-6 lg:py-12">
-        {loading || !post ? (
+        {error ? (
+          <EmptyState
+            title="Product not found"
+            description={error}
+          >
+            <Link to="/">
+              <Button variant="brand" size="md">
+                Back to products
+              </Button>
+            </Link>
+          </EmptyState>
+        ) : loading || !post ? (
           <DetailSkeleton />
         ) : (
           <>
@@ -234,11 +246,7 @@ const SinglePage = () => {
               </div>
             </div>
 
-            <RelatedProducts
-              ProductId={post.id}
-              category={post.category}
-              selectedPost={post}
-            />
+            <RelatedProducts productId={post.id} />
           </>
         )}
       </main>

@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { FiSliders } from "react-icons/fi";
 
-import useFetch from "../hooks/useFetch";
 import useProducts from "../hooks/useProducts";
+import useCategories from "../hooks/useCategories";
 
 import Navbar from "../components/Header/Navbar";
 import ProductGrid from "../components/Body/ProductGrid";
@@ -11,8 +11,8 @@ import MobileFilterDrawer from "../components/Filter/MobileFilterDrawer";
 import SortOption from "../components/Filter/SortOption";
 import ActiveFilters from "../components/Filter/ActiveFilters";
 import Button from "../components/ui/Button";
-
-import { CATEGORIES } from "../config/categories";
+import Pagination from "../components/Body/Pagination";
+import EmptyState from "../components/Body/EmptyState";
 
 /**
  * Storefront landing page.
@@ -30,26 +30,20 @@ import { CATEGORIES } from "../config/categories";
  * "Filters" button in the header row.
  */
 const Home = () => {
-  const { data, loading } = useFetch("products");
   const {
     products,
+    loading,
+    error,
     visibleCount,
-    totalCount,
+    pagination,
     activeFilterCount,
     filters,
     actions,
-  } = useProducts(data);
+  } = useProducts();
+  const { categories } = useCategories();
+  const totalCount = categories.reduce((sum, c) => sum + c.count, 0);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-
-  // Pre-compute facet counts for the category filter
-  const facets = useMemo(() => {
-    const byCategory = {};
-    (data ?? []).forEach((p) => {
-      byCategory[p.category] = (byCategory[p.category] ?? 0) + 1;
-    });
-    return { byCategory };
-  }, [data]);
 
   return (
     <>
@@ -75,7 +69,7 @@ const Home = () => {
               </p>
             </div>
             <div className="hidden gap-2 lg:flex lg:flex-wrap lg:justify-end">
-              {CATEGORIES.slice(0, 4).map((c) => {
+              {categories.slice(0, 4).map((c) => {
                 const active = filters.categories.includes(c.value);
                 return (
                   <button
@@ -104,7 +98,7 @@ const Home = () => {
               <FilterSidebar
                 filters={filters}
                 actions={actions}
-                facets={facets}
+                categories={categories}
                 hasActive={activeFilterCount > 0}
               />
             </div>
@@ -157,6 +151,7 @@ const Home = () => {
               categories={filters.categories}
               priceRange={filters.priceRange}
               query={filters.query}
+              categoryOptions={categories}
               onRemoveCategory={actions.removeCategory}
               onResetPrice={actions.resetPriceRange}
               onClearQuery={() => actions.setQuery("")}
@@ -164,11 +159,29 @@ const Home = () => {
               className="mb-4 sm:mb-5"
             />
 
-            <ProductGrid
-              products={products}
-              loading={loading}
-              onResetFilters={actions.resetAll}
-            />
+            {error ? (
+              <EmptyState
+                title="Couldn't load products"
+                description={error}
+              />
+            ) : (
+              <>
+                <ProductGrid
+                  products={products}
+                  loading={loading}
+                  onResetFilters={actions.resetAll}
+                />
+                <Pagination
+                  className="mt-8"
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  onChange={(next) => {
+                    actions.setPage(next);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                />
+              </>
+            )}
           </section>
         </div>
       </main>
@@ -178,7 +191,7 @@ const Home = () => {
         onClose={() => setDrawerOpen(false)}
         filters={filters}
         actions={actions}
-        facets={facets}
+        categories={categories}
         visibleCount={visibleCount}
         hasActive={activeFilterCount > 0}
       />

@@ -1,7 +1,6 @@
 import React from "react";
 import { FiX } from "react-icons/fi";
 import Button from "../ui/Button";
-import { CATEGORIES } from "../../config/categories";
 import { PRICE_RANGE } from "../../config/priceRange";
 import { formatCurrency } from "../../utils/format";
 import { cn } from "../../utils/cn";
@@ -26,6 +25,7 @@ const Chip = ({ label, onRemove }) => (
  */
 const ActiveFilters = ({
   categories = [],
+  categoryOptions = [],
   priceRange,
   query = "",
   onRemoveCategory,
@@ -50,7 +50,7 @@ const ActiveFilters = ({
         <Chip label={`“${query}”`} onRemove={onClearQuery} />
       )}
       {categories.map((value) => {
-        const cat = CATEGORIES.find((c) => c.value === value);
+        const cat = categoryOptions.find((c) => c.value === value);
         return (
           <Chip
             key={value}

@@ -1,5 +1,5 @@
 /**
- * Sort options. `value` is consumed by `sortProducts` in src/utils/productMeta.js.
+ * Sort options. `value` is sent as the `sort` query param to GET /products (see Backend PRODUCT_SORT_OPTIONS).
  */
 export const SORT_OPTIONS = [
   { value: "featured", label: "Featured" },

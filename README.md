@@ -20,7 +20,22 @@ npm install
 npm run dev
 ```
 
+Load the products (deletes existing products first, then downloads from fakestoreapi.com the first time and saves `src/seed/products.json`):
+
+```bash
+npm run seed
+```
+
 Check it is up: http://localhost:8000/api/v1/healthcheck
+
+### API
+
+| Method | Route | Notes |
+| --- | --- | --- |
+| GET | `/api/v1/products` | `category` (comma separated), `ids` (comma separated), `minPrice`, `maxPrice`, `q`, `sort` (`featured`, `price-asc`, `price-desc`, `rating-desc`, `name-asc`), `page`, `limit` (max 100) |
+| GET | `/api/v1/products/:productId` | Single product |
+| GET | `/api/v1/products/:productId/related` | Same category, `limit` (max 20) |
+| GET | `/api/v1/categories` | Category names with product counts |
 
 ### Frontend
 
@@ -30,4 +45,27 @@ npm install
 npm start
 ```
 
-The app runs at http://localhost:3000.
+The app runs at http://localhost:3000 and calls the backend at `http://localhost:8000/api/v1` by default.
+To point it somewhere else, create `Frontend/.env` with:
+
+```
+REACT_APP_API_URL=https://your-backend-url/api/v1
+```
+
+(On Vercel, add `REACT_APP_API_URL` under Project Settings > Environment Variables.)
+
+If the backend can't be reached or returns a server error, the frontend falls back to https://fakestoreapi.com
+automatically (see `Frontend/src/utils/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
+uses the fake store directly.
+
+## Deploy (Vercel)
+
+Two Vercel projects from this one repo:
+
+| Project | Root Directory | Environment variables |
+| --- | --- | --- |
+| Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
+| Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app` |
+
+The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
+In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.

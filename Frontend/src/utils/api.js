@@ -1,22 +1,78 @@
 import axios from "axios";
+import { fetchFromFakeStore } from "./fakeStoreFallback";
 
-const BASE_URL = "https://fakestoreapi.com";
+const API_URL = process.env.REACT_APP_API_URL;
 
-//url and params are the endpoints we will send and according to it data will be fetched
-export const fetchDataFromApi = async (endpoint, params) => {
-    try {
-        const { data } = await axios.get(`${BASE_URL}/${endpoint}`, {
-            params,
-        });
-        return data;
-    } catch (err) {
-        console.log(err);
-        return err;
-    }
+// Set REACT_APP_API_URL in Frontend/.env (local) or in Vercel's env settings
+export const BASE_URL = API_URL || "http://localhost:8000/api/v1";
+
+// A production build with no backend URL configured goes straight to the
+// fake store, instead of trying localhost on every visitor's machine.
+let useFallbackOnly = process.env.NODE_ENV === "production" && !API_URL;
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  withCredentials: true,
+  timeout: 8000,
+});
+
+const cleanParams = (params) =>
+  Object.fromEntries(
+    Object.entries(params ?? {}).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
+  );
+
+const toError = (err) => {
+  const error = new Error(
+    err?.response?.data?.message ||
+      err?.message ||
+      "Something went wrong. Please try again.",
+  );
+  error.status = err?.response?.status ?? err?.status;
+  return error;
 };
 
+// Backend unreachable (no response) or a 5xx means "backend is broken".
+// 4xx (bad id, not found, bad filter) is a real answer and is shown as-is.
+const isBackendFailure = (err) => !err.response || err.response.status >= 500;
 
+const fromFallback = async (endpoint, params) => {
+  try {
+    return await fetchFromFakeStore(endpoint, params);
+  } catch (err) {
+    throw toError(err);
+  }
+};
 
-//Asynchronous programming enables programs to start a potentially long-running task and still be able to be responsive to other events while that task runs.
-//url is endpoint and params are like we want to pass some extra params in url so as a second argument we will pass it we will send and according to it data will be fetched
-//API Parameters are options that can be passed with the endpoint to influence the response
+/**
+ * GET an API endpoint and return the `data` field of the backend's
+ * ApiResponse ({ statusCode, data, message, success }).
+ *
+ * If the backend is down or returns a server error, the same request is
+ * answered from fakestoreapi.com instead (see fakeStoreFallback.js).
+ *
+ * @param {string} endpoint - e.g. "products" or "products/123"
+ * @param {object} [params] - query params, empty values are dropped
+ * @param {AbortSignal} [signal]
+ */
+export const fetchDataFromApi = async (endpoint, params, signal) => {
+  const query = cleanParams(params);
+
+  if (useFallbackOnly) return fromFallback(endpoint, query);
+
+  try {
+    const { data } = await api.get(`/${endpoint}`, { params: query, signal });
+    return data.data;
+  } catch (err) {
+    if (axios.isCancel(err)) throw err;
+    if (!isBackendFailure(err)) throw toError(err);
+
+    console.warn(
+      `Backend request failed (${err.message}), using fakestoreapi.com instead.`,
+    );
+    // Backend is unreachable: stop retrying it for the rest of this visit
+    if (!err.response) useFallbackOnly = true;
+    return fromFallback(endpoint, query);
+  }
+};
