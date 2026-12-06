@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 import { FiHeart, FiMenu, FiShoppingCart, FiX } from "react-icons/fi";
-// FiUser — re-enable when Sign in is implemented
 
 import Logo from "./Logo";
 import SearchBar from "./SearchBar";
+import AccountMenu from "./AccountMenu";
 import IconButton from "../ui/IconButton";
 import { PRIMARY_NAV } from "../../config/navigation";
 import { cn } from "../../utils/cn";
@@ -141,18 +141,7 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
               )}
             </NavLink>
 
-            {/* Sign in — TODO: implement auth tomorrow
-            <button
-              type="button"
-              aria-label="Account"
-              className="ml-0.5 hidden h-10 shrink-0 items-center gap-2 rounded-lg border border-ink-200/90 bg-white pl-1.5 pr-3 text-sm font-medium text-ink-700 transition-[border-color,background-color,transform] duration-150 hover:border-ink-300 hover:bg-ink-50 active:scale-[0.99] sm:inline-flex"
-            >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-ink-700 to-ink-900 text-white shadow-xs">
-                <FiUser className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </span>
-              <span className="hidden lg:inline">Sign in</span>
-            </button>
-            */}
+            <AccountMenu />
           </div>
         </div>
 
