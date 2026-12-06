@@ -27,11 +27,15 @@ app.use(cookieParser());
 
 //routes import
 import healthcheckRouter from "./routes/healthcheck.routes.js";
+import productRouter from "./routes/product.routes.js";
+import categoryRouter from "./routes/category.routes.js";
 
 //routes declaration
 app.use("/api/v1/healthcheck", healthcheckRouter);
+app.use("/api/v1/products", productRouter);
+app.use("/api/v1/categories", categoryRouter);
 
-//http://localhost:8000/api/v1/healthcheck
+//http://localhost:8000/api/v1/products
 
 // 404 + error handlers must be registered after all routes
 app.use(notFound);

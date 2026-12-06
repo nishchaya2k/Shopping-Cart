@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "nodemon -r dotenv/config src/index.js",
     "start": "node -r dotenv/config src/index.js",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "seed": "node -r dotenv/config src/seed/seedProducts.js"
   },
   "keywords": [
     "Javascript",
