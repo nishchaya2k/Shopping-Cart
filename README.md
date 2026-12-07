@@ -48,6 +48,9 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | DELETE | `/api/v1/cart/items/:productId` | Needs login. Removes one item |
 | DELETE | `/api/v1/cart` | Needs login. Empties the cart |
 | POST | `/api/v1/cart/merge` | Needs login. `{ items: [{ productId, quantity }] }` moves a guest cart in after sign in |
+| POST | `/api/v1/orders` | Needs login. Checkout: `{ shippingAddress: { fullName, line1, city, postalCode, country, phone? } }`. Turns the saved cart into an order, takes items out of stock, empties the cart. Pay on delivery |
+| GET | `/api/v1/orders` | Needs login. Your orders, newest first |
+| GET | `/api/v1/orders/:orderId` | Needs login. One of your orders |
 
 Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
 
