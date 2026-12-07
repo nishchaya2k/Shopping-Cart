@@ -6,6 +6,7 @@ import { toast } from "react-hot-toast";
 import AuthLayout from "../components/Auth/AuthLayout";
 import FormError from "../components/Auth/FormError";
 import Input from "../components/ui/Input";
+import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import useAuthRedirect from "../hooks/useAuthRedirect";
 import { login } from "../redux/Slices/AuthSlice";
@@ -65,10 +66,9 @@ const Login = () => {
           onChange={onChange}
           required
         />
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           label="Password"
           autoComplete="current-password"
           value={form.password}
