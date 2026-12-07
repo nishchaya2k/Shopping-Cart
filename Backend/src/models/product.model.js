@@ -43,6 +43,30 @@ const productSchema = new Schema(
       type: String,
       required: true,
     },
+    brand: {
+      type: String,
+      trim: true,
+    },
+    gender: {
+      type: String,
+      enum: ["men", "women", "unisex"],
+      default: "unisex",
+      index: true,
+    },
+    color: {
+      type: String,
+      trim: true,
+      lowercase: true,
+    },
+    sizes: [String],
+    material: {
+      type: String,
+      trim: true,
+    },
+    // e.g. ["office", "party"], ["beach", "summer"]
+    occasions: [String],
+    // Extra search words, e.g. ["denim", "oversized"]
+    tags: [String],
     stock: {
       type: Number,
       required: true,

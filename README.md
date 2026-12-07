@@ -21,11 +21,15 @@ npm install
 npm run dev
 ```
 
-Load the products (deletes existing products first, then downloads from fakestoreapi.com the first time and saves `src/seed/products.json`):
+Load the products. This deletes every existing product and inserts the 126 fashion products from `src/seed/products.json`:
 
 ```bash
 npm run seed
 ```
+
+The catalog lives in `src/seed/catalog.js` (40 styles, each in a few colours). To change it, edit that file and run
+`npm run build-catalog`. That rewrites `src/seed/products.json` and the colour-matched drawings in
+`Frontend/public/products/` (shapes are in `src/seed/shapes.js`). Then run `npm run seed` again.
 
 Check it is up: http://localhost:8000/api/v1/healthcheck
 
@@ -33,7 +37,7 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 
 | Method | Route | Notes |
 | --- | --- | --- |
-| GET | `/api/v1/products` | `category` (comma separated), `ids` (comma separated), `minPrice`, `maxPrice`, `q`, `sort` (`featured`, `price-asc`, `price-desc`, `rating-desc`, `name-asc`), `page`, `limit` (max 100) |
+| GET | `/api/v1/products` | `category` (comma separated), `gender` (`men`, `women`, `unisex`), `ids` (comma separated), `minPrice`, `maxPrice`, `q` (searches title, description, category, brand, colour, material, tags, occasions), `sort` (`featured`, `price-asc`, `price-desc`, `rating-desc`, `name-asc`), `page`, `limit` (max 100) |
 | GET | `/api/v1/products/:productId` | Single product |
 | GET | `/api/v1/products/:productId/related` | Same category, `limit` (max 20) |
 | GET | `/api/v1/categories` | Category names with product counts |

@@ -26,7 +26,5 @@ export const truncate = (text = "", max = 80) => {
  */
 export const formatCategoryLabel = (raw = "") =>
   String(raw)
-    .split(/\s|-|_/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+    .replace(/_/g, " ")
+    .replace(/(^|[\s-])\w/g, (start) => start.toUpperCase());
