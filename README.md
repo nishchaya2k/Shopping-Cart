@@ -31,20 +31,21 @@ The catalog lives in `src/seed/catalog.js` (40 styles, each in a few colours). T
 `npm run build-catalog`. That rewrites `src/seed/products.json` and the colour-matched drawings in
 `Frontend/public/products/` (shapes are in `src/seed/shapes.js`). Then run `npm run seed` again.
 
-#### Real product photos (Pexels)
+#### Real product photos (Pixabay)
 
-Products show a drawing until they have a real photo. To download free photos from [Pexels](https://www.pexels.com):
+Products show a drawing until they have a real photo. To download free photos from [Pixabay](https://pixabay.com):
 
-1. Get a free API key at https://www.pexels.com/api/ (sign up, then "Your API key").
-2. Add it to `Backend/.env`: `PEXELS_API_KEY=your_key`
+1. Sign up at https://pixabay.com, then open https://pixabay.com/api/docs/ and copy your key (shown under "key").
+2. Add it to `Backend/.env`: `PIXABAY_API_KEY=your_key`
 3. Run `npm run fetch-images`. It searches one photo per product (for example "red Pique Polo Shirt"),
    saves it to `Frontend/public/photos/`, writes photographer credits to `src/seed/photoCredits.json`,
-   and rebuilds `products.json`. Products with no match keep their drawing. Running it again only fetches the missing ones.
+   and rebuilds `products.json`. It takes about 2–3 minutes because Pixabay allows 100 searches a minute.
+   Products with no match keep their drawing. Running it again only fetches the missing ones.
 4. Look through the photos in `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in
    `photoCredits.json` and run `npm run fetch-images` again. It picks a different photo.
 5. Commit the photos, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
 
-Photos are free to use under the [Pexels license](https://www.pexels.com/license/). Credits are in `photoCredits.json`.
+Photos are free to use under the [Pixabay license](https://pixabay.com/service/license-summary/). Credits are in `photoCredits.json`.
 
 Check it is up: http://localhost:8000/api/v1/healthcheck
 

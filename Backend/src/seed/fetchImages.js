@@ -1,8 +1,9 @@
 /**
- * Downloads one real photo per product from Pexels (free).
+ * Downloads one real photo per product from Pixabay (free).
  *
- *   1. Get a free API key: https://www.pexels.com/api/
- *   2. Add it to Backend/.env as  PEXELS_API_KEY=your_key
+ *   1. Sign up at https://pixabay.com, then copy your key from
+ *      https://pixabay.com/api/docs/  (it is shown under "key")
+ *   2. Add it to Backend/.env as  PIXABAY_API_KEY=your_key
  *   3. npm run fetch-images
  *
  * Writes:
@@ -24,7 +25,10 @@ import { slugify } from "./slugify.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CREDITS_FILE = path.join(HERE, "photoCredits.json");
 const PHOTO_DIR = path.join(HERE, "../../../Frontend/public/photos");
-const SEARCH_URL = "https://api.pexels.com/v1/search";
+const SEARCH_URL = "https://pixabay.com/api/";
+
+// Pixabay allows 100 searches a minute, so wait a little between them
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const readCredits = async () => {
   try {
@@ -34,17 +38,23 @@ const readCredits = async () => {
   }
 };
 
-// Ask Pexels for photos matching the words, e.g. "red pique polo shirt"
+// Ask Pixabay for fashion photos matching the words, e.g. "red pique polo shirt"
 const searchPhotos = async (query) => {
-  const url = `${SEARCH_URL}?query=${encodeURIComponent(query)}&per_page=15`;
-  const response = await fetch(url, {
-    headers: { Authorization: process.env.PEXELS_API_KEY },
+  const params = new URLSearchParams({
+    key: process.env.PIXABAY_API_KEY,
+    q: query.slice(0, 100),
+    image_type: "photo",
+    category: "fashion",
+    safesearch: "true",
+    per_page: "20",
   });
+  await wait(700);
+  const response = await fetch(`${SEARCH_URL}?${params}`);
   if (!response.ok) {
-    throw new Error(`Pexels search failed (${response.status})`);
+    throw new Error(`Pixabay search failed (${response.status})`);
   }
-  const { photos = [] } = await response.json();
-  return photos;
+  const { hits = [] } = await response.json();
+  return hits;
 };
 
 // Try "colour + style" first, then the style alone.
@@ -60,25 +70,22 @@ const findPhoto = async (style, color, usedIds) => {
 };
 
 const downloadPhoto = async (photo, file) => {
-  const response = await fetch(photo.src.large);
+  const response = await fetch(photo.webformatURL);
   if (!response.ok) throw new Error(`Download failed (${response.status})`);
   const bytes = Buffer.from(await response.arrayBuffer());
   await fs.writeFile(path.join(PHOTO_DIR, file), bytes);
 };
 
 const run = async () => {
-  if (!process.env.PEXELS_API_KEY) {
-    throw new Error("Add PEXELS_API_KEY to Backend/.env first");
+  if (!process.env.PIXABAY_API_KEY) {
+    throw new Error("Add PIXABAY_API_KEY to Backend/.env first");
   }
 
   await fs.mkdir(PHOTO_DIR, { recursive: true });
   const credits = await readCredits();
   // Every photo already used or rejected, so it is never picked again
   const usedIds = new Set(
-    Object.values(credits).flatMap((c) => [
-      c.pexelsId,
-      ...(c.rejectedIds ?? []),
-    ])
+    Object.values(credits).flatMap((c) => [c.photoId, ...(c.rejectedIds ?? [])])
   );
   let fetched = 0;
   let missing = 0;
@@ -102,14 +109,14 @@ const run = async () => {
         usedIds.add(photo.id);
         credits[slug] = {
           image: `/photos/${file}`,
-          pexelsId: photo.id,
-          pexelsUrl: photo.url,
-          photographer: photo.photographer,
-          photographerUrl: photo.photographer_url,
-          rejectedIds: old ? [...(old.rejectedIds ?? []), old.pexelsId] : [],
+          photoId: photo.id,
+          pixabayUrl: photo.pageURL,
+          photographer: photo.user,
+          photographerUrl: `https://pixabay.com/users/${photo.user}-${photo.user_id}/`,
+          rejectedIds: old ? [...(old.rejectedIds ?? []), old.photoId] : [],
         };
         fetched++;
-        console.log(`Saved ${file} (photo by ${photo.photographer})`);
+        console.log(`Saved ${file} (photo by ${photo.user})`);
       } catch (error) {
         console.log(`Skipped ${slug}: ${error.message}`);
         missing++;
