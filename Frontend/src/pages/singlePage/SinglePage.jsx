@@ -30,6 +30,7 @@ import IconButton from "../../components/ui/IconButton";
 import QuantityStepper from "../../components/ui/QuantityStepper";
 import { maxAllowed } from "../../utils/cartLimits";
 import { cn } from "../../utils/cn";
+import { isPhoto } from "../../utils/productImage";
 import { formatCategoryLabel, formatCurrency } from "../../utils/format";
 import {
   getDiscountPercent,
@@ -106,7 +107,11 @@ const SinglePage = () => {
                 <img
                   src={post.image}
                   alt={post.title}
-                  className="max-h-[78%] max-w-[78%] object-contain mix-blend-multiply"
+                  className={
+                    isPhoto(post.image)
+                      ? "h-full w-full object-cover"
+                      : "max-h-[78%] max-w-[78%] object-contain mix-blend-multiply"
+                  }
                 />
               </div>
 

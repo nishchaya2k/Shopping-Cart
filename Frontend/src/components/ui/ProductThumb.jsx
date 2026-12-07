@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "../../utils/cn";
+import { isPhoto } from "../../utils/productImage";
 
 const SIZES = {
   sm: "h-12 w-12 rounded-lg",
@@ -20,7 +21,11 @@ const ProductThumb = ({ src, alt = "", size = "md", className }) => (
       src={src}
       alt={alt}
       loading="lazy"
-      className="h-[72%] w-[72%] object-contain mix-blend-multiply"
+      className={
+        isPhoto(src)
+          ? "h-full w-full object-cover"
+          : "h-[72%] w-[72%] object-contain mix-blend-multiply"
+      }
     />
   </span>
 );

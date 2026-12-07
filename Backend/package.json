@@ -12,7 +12,8 @@
     "start": "node -r dotenv/config src/index.js",
     "format": "prettier --write .",
     "seed": "node -r dotenv/config src/seed/seedProducts.js",
-    "build-catalog": "node src/seed/buildCatalog.js"
+    "build-catalog": "node src/seed/buildCatalog.js",
+    "fetch-images": "node -r dotenv/config src/seed/fetchImages.js && npm run build-catalog"
   },
   "keywords": [
     "Javascript",

@@ -12,6 +12,7 @@ import {
 import RatingStars from "./StarReviews";
 import Badge from "../ui/Badge";
 import IconButton from "../ui/IconButton";
+import { isPhoto } from "../../utils/productImage";
 import { toggleWishlist } from "../../redux/Slices/WishlistSlice";
 import useCart from "../../hooks/useCart";
 import { cn } from "../../utils/cn";
@@ -95,7 +96,9 @@ const ProductCard = ({ id, post }) => {
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
           className={cn(
-            "absolute inset-0 m-auto h-[76%] w-[76%] object-contain mix-blend-multiply",
+            isPhoto(post.image)
+              ? "absolute inset-0 h-full w-full object-cover"
+              : "absolute inset-0 m-auto h-[76%] w-[76%] object-contain mix-blend-multiply",
             "transition-transform duration-300 ease-out will-change-transform",
             "group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
             imageLoaded ? "opacity-100" : "opacity-0",

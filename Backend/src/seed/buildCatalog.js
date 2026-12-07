@@ -5,7 +5,10 @@
  *
  * Writes:
  *   Backend/src/seed/products.json        (what `npm run seed` loads)
- *   Frontend/public/products/*.svg        (one picture per type + colour)
+ *   Frontend/public/products/*.svg        (one drawing per type + colour)
+ *
+ * A product uses its real photo when photoCredits.json has one
+ * (see fetchImages.js), otherwise its drawing.
  *
  * Stock, discounts, ratings and "new" flags are made up but fixed
  * (no randomness), so every run gives the same result.
@@ -15,16 +18,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COLORS, STYLES } from "./catalog.js";
 import { drawProduct } from "./shapes.js";
+import { slugify } from "./slugify.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = path.join(HERE, "products.json");
 const IMAGE_DIR = path.join(HERE, "../../../Frontend/public/products");
+const CREDITS_FILE = path.join(HERE, "photoCredits.json");
 
-const slugify = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+// Real photos downloaded by fetchImages.js (empty until it has run)
+const readPhotos = async () => {
+  try {
+    return JSON.parse(await fs.readFile(CREDITS_FILE, "utf8"));
+  } catch {
+    return {};
+  }
+};
 
 const capitalize = (text) =>
   text.replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -41,15 +49,22 @@ const stockFor = (n) => {
   return 15 + Math.floor(pseudoRandom(n) * 60);
 };
 
+// The real photo if there is a good one, otherwise the drawing
+const imageFor = (photo, shape, color) =>
+  photo && !photo.rejected
+    ? photo.image
+    : `/products/${shape}-${slugify(color)}.svg`;
+
 const discountFor = (n) => [0, 0, 0, 10, 0, 20, 0, 15, 0, 30][n % 10];
 
-const buildProduct = (style, color, n) => {
+const buildProduct = (style, color, n, photos) => {
+  const slug = `${slugify(style.name)}-${slugify(color)}`;
   const price = style.price;
   const discount = discountFor(n);
 
   return {
     title: `${style.name} - ${capitalize(color)}`,
-    slug: `${slugify(style.name)}-${slugify(color)}`,
+    slug,
     description: `${style.about} Made from ${style.material} with a ${style.fit} fit. Great for ${style.occasions.join(", ")}.`,
     price,
     compareAtPrice: discount
@@ -63,7 +78,7 @@ const buildProduct = (style, color, n) => {
     material: style.material,
     occasions: style.occasions,
     tags: style.tags,
-    image: `/products/${style.shape}-${slugify(color)}.svg`,
+    image: imageFor(photos[slug], style.shape, color),
     stock: stockFor(n),
     rating: {
       rate: Number((3.5 + pseudoRandom(n + 1000) * 1.5).toFixed(1)),
@@ -75,13 +90,14 @@ const buildProduct = (style, color, n) => {
 };
 
 const build = async () => {
+  const photos = await readPhotos();
   const products = [];
   const images = new Map(); // file name -> svg
 
   STYLES.forEach((style) => {
     style.colors.forEach((color) => {
       if (!COLORS[color]) throw new Error(`Unknown colour "${color}"`);
-      products.push(buildProduct(style, color, products.length + 1));
+      products.push(buildProduct(style, color, products.length + 1, photos));
       images.set(
         `${style.shape}-${slugify(color)}.svg`,
         drawProduct(style.shape, COLORS[color])
@@ -97,7 +113,10 @@ const build = async () => {
     await fs.writeFile(path.join(IMAGE_DIR, file), svg);
   }
 
-  console.log(`Wrote ${products.length} products and ${images.size} images`);
+  const withPhoto = products.filter((p) => p.image.startsWith("/photos/"));
+  console.log(
+    `Wrote ${products.length} products (${withPhoto.length} with real photos) and ${images.size} drawings`
+  );
 };
 
 build().catch((error) => {
