@@ -6,8 +6,8 @@ import { FiHeart } from "react-icons/fi";
 
 import IconButton from "../ui/IconButton";
 import Button from "../ui/Button";
-import { add } from "../../redux/Slices/CartSlice";
 import { toggleWishlist } from "../../redux/Slices/WishlistSlice";
+import useCart from "../../hooks/useCart";
 import { formatCategoryLabel, formatCurrency, truncate } from "../../utils/format";
 
 /**
@@ -15,15 +15,15 @@ import { formatCategoryLabel, formatCurrency, truncate } from "../../utils/forma
  */
 const WishlistItem = ({ post }) => {
   const dispatch = useDispatch();
+  const cart = useCart();
 
   const removeFromWishlist = () => {
     dispatch(toggleWishlist(post.id));
     toast.success("Removed from wishlist");
   };
 
-  const addToCart = () => {
-    dispatch(add({ post, quantity: 1 }));
-    toast.success("Added to cart");
+  const addToCart = async () => {
+    if (await cart.add(post)) toast.success("Added to cart");
   };
 
   return (

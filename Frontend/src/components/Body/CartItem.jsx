@@ -1,23 +1,23 @@
 import React from "react";
-import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { FiTrash2 } from "react-icons/fi";
 
 import IconButton from "../ui/IconButton";
-import { remove } from "../../redux/Slices/CartSlice";
+import QuantityStepper from "../ui/QuantityStepper";
+import useCart from "../../hooks/useCart";
+import { maxAllowed } from "../../utils/cartLimits";
 import { formatCategoryLabel, formatCurrency, truncate } from "../../utils/format";
 
 /**
  * Single line-item inside the cart list.
- * Layout: image | title + meta | price + remove button.
+ * Layout: image | title + meta + quantity | line price + remove button.
  */
-const CartItem = ({ post }) => {
-  const dispatch = useDispatch();
+const CartItem = ({ post, quantity }) => {
+  const cart = useCart();
 
-  const removeFromCart = () => {
-    dispatch(remove({ post }));
-    toast.success("Item removed");
+  const removeFromCart = async () => {
+    if (await cart.remove(post)) toast.success("Item removed");
   };
 
   return (
@@ -47,11 +47,25 @@ const CartItem = ({ post }) => {
         <p className="hidden text-xs text-ink-500 sm:block">
           {truncate(post.description, 100)}
         </p>
+        <div className="mt-1 flex items-center gap-3">
+          <QuantityStepper
+            size="sm"
+            value={quantity}
+            max={Math.max(quantity, maxAllowed(post))}
+            onChange={(next) => cart.setQuantity(post, next)}
+            label={`quantity of ${post.title}`}
+          />
+          {quantity > 1 && (
+            <span className="text-xs text-ink-500">
+              {formatCurrency(post.price)} each
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col items-end gap-3">
         <span className="text-base font-semibold tabular-nums text-ink-900 sm:text-lg">
-          {formatCurrency(post.price)}
+          {formatCurrency(post.price * quantity)}
         </span>
         <IconButton
           variant="outline"

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { FiLogOut, FiPackage, FiUser } from "react-icons/fi";
 
 import { logout } from "../../redux/Slices/AuthSlice";
 import { cn } from "../../utils/cn";
@@ -100,6 +100,15 @@ const AccountMenu = () => {
             <p className="truncate text-xs text-ink-500">{user.email}</p>
           </div>
           <div className="my-1 h-px bg-ink-100" />
+          <Link
+            to="/orders"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50"
+          >
+            <FiPackage className="h-4 w-4" />
+            My orders
+          </Link>
           <button
             type="button"
             role="menuitem"

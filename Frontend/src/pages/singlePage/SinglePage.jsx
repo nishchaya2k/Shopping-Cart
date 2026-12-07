@@ -5,8 +5,6 @@ import { toast } from "react-hot-toast";
 import {
   FiCheck,
   FiHeart,
-  FiMinus,
-  FiPlus,
   FiShoppingBag,
 } from "react-icons/fi";
 import {
@@ -18,7 +16,7 @@ import {
 } from "react-icons/fa";
 
 import useFetch from "../../hooks/useFetch";
-import { add, remove } from "../../redux/Slices/CartSlice";
+import useCart from "../../hooks/useCart";
 import { toggleWishlist } from "../../redux/Slices/WishlistSlice";
 
 import Navbar from "../../components/Header/Navbar";
@@ -29,6 +27,8 @@ import EmptyState from "../../components/Body/EmptyState";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import IconButton from "../../components/ui/IconButton";
+import QuantityStepper from "../../components/ui/QuantityStepper";
+import { maxAllowed } from "../../utils/cartLimits";
 import { cn } from "../../utils/cn";
 import { formatCategoryLabel, formatCurrency } from "../../utils/format";
 import {
@@ -49,7 +49,7 @@ const SinglePage = () => {
   const { id } = useParams();
   const { data: post, loading, error } = useFetch(`products/${id}`);
   const dispatch = useDispatch();
-  const { cart } = useSelector((state) => state.cart);
+  const cart = useCart();
   const wishlistIds = useSelector((state) => state.wishlist?.ids ?? []);
 
   const [quantity, setQuantity] = useState(1);
@@ -58,20 +58,20 @@ const SinglePage = () => {
     window.scroll(0, 0);
   }, [id]);
 
-  const inCart = post && cart.some((entry) => entry.item.id === post.id);
+  const inCart = post && cart.isInCart(post.id);
   const inWishlist = post && wishlistIds.includes(post.id);
   const stock = post ? getStockState(post) : null;
   const discount = post ? getDiscountPercent(post) : 0;
   const originalPrice = post ? getOriginalPrice(post) : null;
   const outOfStock = stock?.tone === "danger";
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!post || outOfStock) return;
     if (inCart) {
-      dispatch(remove({ post }));
-      toast("Removed from cart", { icon: "🗑️" });
-    } else {
-      dispatch(add({ post, quantity }));
+      if (await cart.remove(post)) {
+        toast("Removed from cart", { icon: "🗑️" });
+      }
+    } else if (await cart.add(post, quantity)) {
       toast.success(`Added ${quantity} × to cart`);
       setQuantity(1);
     }
@@ -160,28 +160,12 @@ const SinglePage = () => {
                 </p>
 
                 <div className="mt-7 flex items-stretch gap-3">
-                  <div className="inline-flex h-12 items-center rounded-xl border border-ink-200 bg-white">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      aria-label="Decrease quantity"
-                      className="inline-flex h-full w-11 items-center justify-center text-ink-600 transition-colors hover:text-ink-900 disabled:opacity-50"
-                      disabled={quantity <= 1}
-                    >
-                      <FiMinus className="h-4 w-4" />
-                    </button>
-                    <span className="min-w-[2ch] text-center text-sm font-semibold tabular-nums text-ink-900">
-                      {quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => q + 1)}
-                      aria-label="Increase quantity"
-                      className="inline-flex h-full w-11 items-center justify-center text-ink-600 transition-colors hover:text-ink-900"
-                    >
-                      <FiPlus className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    value={quantity}
+                    onChange={setQuantity}
+                    max={Math.max(1, maxAllowed(post))}
+                    disabled={outOfStock || inCart}
+                  />
 
                   <Button
                     variant="primary"

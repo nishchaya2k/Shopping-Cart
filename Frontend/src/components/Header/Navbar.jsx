@@ -6,6 +6,7 @@ import { FiHeart, FiMenu, FiShoppingCart, FiX } from "react-icons/fi";
 import Logo from "./Logo";
 import SearchBar from "./SearchBar";
 import AccountMenu from "./AccountMenu";
+import useCart from "../../hooks/useCart";
 import IconButton from "../ui/IconButton";
 import { PRIMARY_NAV } from "../../config/navigation";
 import { cn } from "../../utils/cn";
@@ -18,12 +19,11 @@ import useScrollPosition from "../../hooks/useScrollPosition";
  * Search is optional — pass `searchValue` / `onSearchChange` from pages that filter by query.
  */
 const Navbar = ({ searchValue = "", onSearchChange }) => {
-  const { cart } = useSelector((state) => state.cart);
   const wishlistCount = useSelector((state) => state.wishlist?.ids?.length ?? 0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const scrolled = useScrollPosition(8);
 
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  const { count: cartCount } = useCart();
   const hasNavLinks = PRIMARY_NAV.length > 0;
 
   return (

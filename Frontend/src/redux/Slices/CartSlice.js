@@ -1,52 +1,140 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import * as cartApi from "../../utils/cartApi";
+import { clearGuestCart, loadGuestCart } from "../../utils/cartStorage";
+import { quantityError } from "../../utils/cartLimits";
 
+/**
+ * state.cart.cart is a list of { item: product, quantity }.
+ *
+ * Signed in: every change goes to the server, and the server's cart
+ * replaces ours. Guest: changes happen here and are saved to localStorage
+ * (see Store.js).
+ */
 
-export const CartSlice = createSlice({
-    name: "cart",
-    initialState: {
-        cart: [], //in each index, there is an object having 2 properties (item and quantity)
+// Server returns [{ product, quantity }]; we keep [{ item, quantity }]
+const fromServer = (serverCart) =>
+  serverCart.items.map(({ product, quantity }) => ({
+    item: product,
+    quantity,
+  }));
+
+const isSignedIn = (getState) => Boolean(getState().auth.user);
+
+const findQuantity = (getState, productId) =>
+  getState().cart.cart.find((entry) => entry.item.id === productId)?.quantity ??
+  0;
+
+/* ---------- thunks used by components ---------- */
+
+export const addToCart = createAsyncThunk(
+  "cart/add",
+  async ({ product, quantity = 1 }, { getState, rejectWithValue }) => {
+    const error = quantityError(
+      product,
+      findQuantity(getState, product.id) + quantity,
+    );
+    if (error) return rejectWithValue(error);
+
+    if (!isSignedIn(getState)) return { local: "add", product, quantity };
+    try {
+      return { server: await cartApi.addItem(product.id, quantity) };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const setQuantity = createAsyncThunk(
+  "cart/setQuantity",
+  async ({ product, quantity }, { getState, rejectWithValue }) => {
+    const error = quantityError(product, quantity);
+    if (error) return rejectWithValue(error);
+
+    if (!isSignedIn(getState)) return { local: "set", product, quantity };
+    try {
+      return { server: await cartApi.updateItem(product.id, quantity) };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const removeFromCart = createAsyncThunk(
+  "cart/remove",
+  async (product, { getState, rejectWithValue }) => {
+    if (!isSignedIn(getState)) return { local: "remove", product };
+    try {
+      return { server: await cartApi.removeItem(product.id) };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+/* ---------- thunks used when signing in ---------- */
+
+// Load the saved cart (app start, already signed in)
+export const fetchCart = createAsyncThunk("cart/fetch", async () => ({
+  server: await cartApi.getCart(),
+}));
+
+// Right after sign in: move the guest cart into the saved cart
+export const mergeGuestCart = createAsyncThunk(
+  "cart/merge",
+  async (_, { getState }) => {
+    const items = getState().cart.cart.map((entry) => ({
+      productId: entry.item.id,
+      quantity: entry.quantity,
+    }));
+    const server = await cartApi.mergeCart(items);
+    clearGuestCart();
+    return { server };
+  },
+);
+
+/* ---------- slice ---------- */
+
+// One handler for every thunk result: server cart, or a local change
+const applyResult = (state, { payload }) => {
+  if (payload.server) {
+    state.cart = fromServer(payload.server);
+    return;
+  }
+
+  const { local, product, quantity } = payload;
+  const entry = state.cart.find((e) => e.item.id === product.id);
+
+  if (local === "add") {
+    if (entry) entry.quantity += quantity;
+    else state.cart.push({ item: product, quantity });
+  } else if (local === "set" && entry) {
+    entry.quantity = quantity;
+  }
+  if (local === "remove" || (local === "set" && quantity === 0)) {
+    state.cart = state.cart.filter((e) => e.item.id !== product.id);
+  }
+};
+
+const CartSlice = createSlice({
+  name: "cart",
+  initialState: {
+    cart: loadGuestCart(),
+  },
+  reducers: {
+    // On sign out: the saved cart stays on the server, the screen starts empty
+    resetCart: (state) => {
+      state.cart = [];
     },
-    reducers: {
-        add: (state, action) => {
-
-            // console.log(state.cart);
-            const newItem = action.payload; // Assuming action.payload is a object having 2 properties, 1 having post information and other is quantity
-            const existingItem = state.cart.find((cartItem) => cartItem.item.id === newItem.post.id)
-
-            //Above expression will return the entire object if we found item already in cart
-            //existingItem is an object with a structure like { item: {...}, quantity: ... }
-            if (existingItem)
-                existingItem.quantity += newItem.quantity;
-
-            else
-                state.cart.push({ item: newItem.post, quantity: newItem.quantity })
-        },
-        remove: (state, action) => {
-            const itemToRemove = action.payload;
-            console.log("removed")
-            state.cart = state.cart.filter((cartItem) => cartItem.item.id !== itemToRemove.post.id);
-        },
-    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(addToCart.fulfilled, applyResult)
+      .addCase(setQuantity.fulfilled, applyResult)
+      .addCase(removeFromCart.fulfilled, applyResult)
+      .addCase(fetchCart.fulfilled, applyResult)
+      .addCase(mergeGuestCart.fulfilled, applyResult);
+  },
 });
 
-
-export const { add, remove } = CartSlice.actions;
+export const { resetCart } = CartSlice.actions;
 export default CartSlice.reducer;
-
-
-/*
-
-CartSlice:-
-
-1. state: This is the overall Redux state, which is a single JavaScript object that contains
-   all the slices of your application state. Each slice corresponds to a specific feature or
-   part of your application.
-
-2. state.cart: This specifically refers to the slice of the state managed by the cart reducer.
-   In your case, it's an object with a property named cart, which is an array.
-
-3. So, state.cart is an array that holds information about the items added to the cart.
-   Each element in this array seems to be an object with at least two properties: item 
-   (representing the product) and quantity (representing the quantity of that item in the cart).
-
-*/
