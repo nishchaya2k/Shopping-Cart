@@ -9,18 +9,16 @@ import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import useAuthRedirect from "../hooks/useAuthRedirect";
+import useForm from "../hooks/useForm";
 import { login } from "../redux/Slices/AuthSlice";
 
 const Login = () => {
   const dispatch = useDispatch();
   const { from } = useAuthRedirect();
 
-  const [form, setForm] = useState({ email: "", password: "" });
+  const { values: form, onChange } = useForm({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  const onChange = (event) =>
-    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
 
   const onSubmit = async (event) => {
     event.preventDefault();

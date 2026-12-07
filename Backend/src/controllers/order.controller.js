@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import { Cart } from "../models/cart.model.js";
 import { Order } from "../models/order.model.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -6,6 +5,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { calculateTotals } from "../utils/priceTotals.js";
 import { releaseStock, reserveStock } from "../utils/stock.js";
+import { assertValidId } from "../utils/validateId.js";
 
 const REQUIRED_ADDRESS_FIELDS = [
   "fullName",
@@ -110,9 +110,7 @@ const getMyOrders = asyncHandler(async (req, res) => {
 /** GET /api/v1/orders/:orderId  - one of the signed-in user's orders */
 const getOrderById = asyncHandler(async (req, res) => {
   const { orderId } = req.params;
-  if (!mongoose.isValidObjectId(orderId)) {
-    throw new ApiError(400, "Invalid order id");
-  }
+  assertValidId(orderId, "order id");
 
   // Filtering by user means nobody can open someone else's order
   const order = await Order.findOne({ _id: orderId, user: req.user._id });

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { assertValidId } from "../utils/validateId.js";
 import { Product } from "../models/product.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
@@ -119,9 +120,7 @@ const getAllProducts = asyncHandler(async (req, res) => {
 });
 
 const findActiveProduct = async (productId) => {
-  if (!mongoose.isValidObjectId(productId)) {
-    throw new ApiError(400, "Invalid product id");
-  }
+  assertValidId(productId, "product id");
   const product = await Product.findOne({ _id: productId, isActive: true });
   if (!product) {
     throw new ApiError(404, "Product not found");
