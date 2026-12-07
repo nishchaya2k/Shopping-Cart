@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { FiChevronRight } from "react-icons/fi";
 
 import OrderStatusBadge from "./OrderStatusBadge";
+import ProductThumb from "../ui/ProductThumb";
 import { formatCurrency } from "../../utils/format";
 import { formatOrderDate, shortOrderId } from "../../utils/orderStatus";
 
@@ -30,16 +31,12 @@ const OrderCard = ({ order }) => (
       </p>
       <div className="mt-3 flex gap-2">
         {order.items.slice(0, MAX_THUMBNAILS).map((item) => (
-          <span
+          <ProductThumb
             key={item.product}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-ink-50"
-          >
-            <img
-              src={item.image}
-              alt={item.title}
-              className="h-[75%] w-[75%] object-contain mix-blend-multiply"
-            />
-          </span>
+            src={item.image}
+            alt={item.title}
+            size="sm"
+          />
         ))}
         {order.items.length > MAX_THUMBNAILS && (
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-ink-50 text-xs text-ink-500">

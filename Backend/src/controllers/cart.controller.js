@@ -6,6 +6,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { calculateTotals } from "../utils/priceTotals.js";
 import { MAX_QUANTITY_PER_ITEM } from "../constants.js";
+import { assertValidId } from "../utils/validateId.js";
 
 /* ---------- small helpers ---------- */
 
@@ -29,9 +30,7 @@ const parseQuantity = (value, { allowZero = false } = {}) => {
 };
 
 const findBuyableProduct = async (productId) => {
-  if (!mongoose.isValidObjectId(productId)) {
-    throw new ApiError(400, "Invalid product id");
-  }
+  assertValidId(productId, "product id");
   const product = await Product.findOne({ _id: productId, isActive: true });
   if (!product) {
     throw new ApiError(404, "Product not found");
