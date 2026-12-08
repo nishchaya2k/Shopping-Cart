@@ -39,7 +39,8 @@ Products show a drawing until they have a real photo. To download free photos fr
 2. Add it to `Backend/.env`: `PIXABAY_API_KEY=your_key`
 3. Run `npm run fetch-images`. It searches one photo per product (for example "red Pique Polo Shirt"),
    saves it to `Frontend/public/photos/`, writes photographer credits to `src/seed/photoCredits.json`,
-   and rebuilds `products.json`. It takes about 2–3 minutes because Pixabay allows 100 searches a minute.
+   and rebuilds `products.json`. It takes about 5 minutes because it goes slowly to stay under Pixabay's limit,
+   and waits and retries if Pixabay says "Rate limit exceeded". If it still stops, wait a few minutes and run it again.
    Products with no match keep their drawing. Running it again only fetches the missing ones.
 4. Look through the photos in `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in
    `photoCredits.json` and run `npm run fetch-images` again. It picks a different photo.

@@ -27,8 +27,30 @@ const CREDITS_FILE = path.join(HERE, "photoCredits.json");
 const PHOTO_DIR = path.join(HERE, "../../../Frontend/public/photos");
 const SEARCH_URL = "https://pixabay.com/api/";
 
-// Pixabay allows 100 searches a minute, so wait a little between them
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Pixabay allows about 100 requests a minute (searches and downloads),
+// so every request waits a little first. If Pixabay still says
+// "Rate limit exceeded" (status 429), wait and try again: up to 5 times,
+// waiting longer each time (or as long as Pixabay asks).
+const politeFetch = async (url) => {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await wait(1200);
+    const response = await fetch(url);
+    if (response.status !== 429) return response;
+
+    const resetSeconds = Number(response.headers.get("x-ratelimit-reset"));
+    const seconds = resetSeconds > 0 ? resetSeconds + 1 : 15 * attempt;
+    console.log(`Rate limit hit, waiting ${seconds}s (try ${attempt} of 5)...`);
+    await wait(seconds * 1000);
+  }
+  throw new RateLimitError();
+};
+
+class RateLimitError extends Error {
+  message =
+    "Pixabay is still rate limiting. Wait a few minutes, then run it again";
+}
 
 const readCredits = async () => {
   try {
@@ -48,8 +70,7 @@ const searchPhotos = async (query) => {
     safesearch: "true",
     per_page: "20",
   });
-  await wait(700);
-  const response = await fetch(`${SEARCH_URL}?${params}`);
+  const response = await politeFetch(`${SEARCH_URL}?${params}`);
   if (!response.ok) {
     throw new Error(`Pixabay search failed (${response.status})`);
   }
@@ -70,11 +91,24 @@ const findPhoto = async (style, color, usedIds) => {
 };
 
 const downloadPhoto = async (photo, file) => {
-  const response = await fetch(photo.webformatURL);
+  const response = await politeFetch(photo.webformatURL);
   if (!response.ok) throw new Error(`Download failed (${response.status})`);
   const bytes = Buffer.from(await response.arrayBuffer());
   await fs.writeFile(path.join(PHOTO_DIR, file), bytes);
 };
+
+const saveCredits = (credits) =>
+  fs.writeFile(CREDITS_FILE, `${JSON.stringify(credits, null, 2)}\n`);
+
+// Every product as { style, color, slug }
+const allProducts = () =>
+  STYLES.flatMap((style) =>
+    style.colors.map((color) => ({
+      style,
+      color,
+      slug: `${slugify(style.name)}-${slugify(color)}`,
+    }))
+  );
 
 const run = async () => {
   if (!process.env.PIXABAY_API_KEY) {
@@ -90,42 +124,46 @@ const run = async () => {
   let fetched = 0;
   let missing = 0;
 
-  for (const style of STYLES) {
-    for (const color of style.colors) {
-      const slug = `${slugify(style.name)}-${slugify(color)}`;
-      const old = credits[slug];
-      if (old && !old.rejected) continue; // already has a good photo
+  for (const { style, color, slug } of allProducts()) {
+    const old = credits[slug];
+    if (old && !old.rejected) continue; // already has a good photo
 
-      try {
-        const photo = await findPhoto(style, color, usedIds);
-        if (!photo) {
-          console.log(`No photo found for ${slug}, keeping the drawing`);
-          missing++;
-          continue;
-        }
-
-        const file = `${slug}.jpg`;
-        await downloadPhoto(photo, file);
-        usedIds.add(photo.id);
-        credits[slug] = {
-          image: `/photos/${file}`,
-          photoId: photo.id,
-          pixabayUrl: photo.pageURL,
-          photographer: photo.user,
-          photographerUrl: `https://pixabay.com/users/${photo.user}-${photo.user_id}/`,
-          rejectedIds: old ? [...(old.rejectedIds ?? []), old.photoId] : [],
-        };
-        fetched++;
-        console.log(`Saved ${file} (photo by ${photo.user})`);
-      } catch (error) {
-        console.log(`Skipped ${slug}: ${error.message}`);
+    try {
+      const photo = await findPhoto(style, color, usedIds);
+      if (!photo) {
+        console.log(`No photo found for ${slug}, keeping the drawing`);
         missing++;
+        continue;
       }
+
+      const file = `${slug}.jpg`;
+      await downloadPhoto(photo, file);
+      usedIds.add(photo.id);
+      credits[slug] = {
+        image: `/photos/${file}`,
+        photoId: photo.id,
+        pixabayUrl: photo.pageURL,
+        photographer: photo.user,
+        photographerUrl: `https://pixabay.com/users/${photo.user}-${photo.user_id}/`,
+        rejectedIds: old ? [...(old.rejectedIds ?? []), old.photoId] : [],
+      };
+      await saveCredits(credits); // saved after every photo, so a rerun resumes
+      fetched++;
+      console.log(`Saved ${file} (photo by ${photo.user})`);
+    } catch (error) {
+      if (error instanceof RateLimitError) {
+        console.log(`\n${error.message}. Photos so far are kept.`);
+        break;
+      }
+      console.log(`Skipped ${slug}: ${error.message}`);
+      missing++;
     }
   }
 
-  await fs.writeFile(CREDITS_FILE, `${JSON.stringify(credits, null, 2)}\n`);
-  console.log(`\nNew photos: ${fetched}. Still using drawings: ${missing}.`);
+  await saveCredits(credits);
+  console.log(
+    `\nNew photos: ${fetched}. Products without a photo yet keep their drawing.`
+  );
 };
 
 run().catch((error) => {
