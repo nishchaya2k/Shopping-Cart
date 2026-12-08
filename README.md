@@ -31,22 +31,25 @@ The catalog lives in `src/seed/catalog.js` (40 styles, each in a few colours). T
 `npm run build-catalog`. That rewrites `src/seed/products.json` and the colour-matched drawings in
 `Frontend/public/products/` (shapes are in `src/seed/shapes.js`). Then run `npm run seed` again.
 
-#### Real product photos (Pixabay)
+#### Real product photos
 
-Products show a drawing until they have a real photo. To download free photos from [Pixabay](https://pixabay.com):
+Products show a drawing until they have a real photo. To download real photos (no account needed):
 
-1. Sign up at https://pixabay.com, then open https://pixabay.com/api/docs/ and copy your key (shown under "key").
-2. Add it to `Backend/.env`: `PIXABAY_API_KEY=your_key`
-3. Run `npm run fetch-images`. It searches one photo per product (for example "red Pique Polo Shirt"),
-   saves it to `Frontend/public/photos/`, writes photographer credits to `src/seed/photoCredits.json`,
-   and rebuilds `products.json`. It takes about 5 minutes because it goes slowly to stay under Pixabay's limit,
-   and waits and retries if Pixabay says "Rate limit exceeded". If it still stops, wait a few minutes and run it again.
-   Products with no match keep their drawing. Running it again only fetches the missing ones.
-4. Look through the photos in `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in
+1. Run `npm run fetch-images`. It searches one photo per product (for example "red Pique Polo Shirt") on
+   [Openverse](https://openverse.org), which has free Creative Commons photos and needs no key.
+   It saves the photos to `Frontend/public/photos/`, writes the photographer, licence and link to
+   `src/seed/photoCredits.json`, and rebuilds `products.json`. It takes about 15 minutes because it goes slowly
+   to stay under the free limit. It saves after every photo, so if it stops (for example "still rate limiting"),
+   wait a while and run it again: it carries on where it left off. Products with no match keep their drawing.
+2. Look through the photos in `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in
    `photoCredits.json` and run `npm run fetch-images` again. It picks a different photo.
-5. Commit the photos, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
+3. Commit the photos, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
 
-Photos are free to use under the [Pixabay license](https://pixabay.com/service/license-summary/). Credits are in `photoCredits.json`.
+Optional: if you have a [Pixabay](https://pixabay.com/api/docs/) key, add `PIXABAY_API_KEY=your_key` to `Backend/.env`
+and the script uses Pixabay instead (faster, fashion-focused photos).
+
+Each photo's credit (photographer and licence) is shown on its product page, as Creative Commons licences require.
+Credits are in `photoCredits.json`.
 
 Check it is up: http://localhost:8000/api/v1/healthcheck
 

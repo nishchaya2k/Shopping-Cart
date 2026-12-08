@@ -43,6 +43,11 @@ const productSchema = new Schema(
       type: String,
       required: true,
     },
+    // Who took the photo (real photos only), shown under the image
+    imageCredit: {
+      text: String,
+      url: String,
+    },
     brand: {
       type: String,
       trim: true,

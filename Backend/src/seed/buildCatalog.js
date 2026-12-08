@@ -50,6 +50,15 @@ const stockFor = (n) => {
 };
 
 // The real photo if there is a good one, otherwise the drawing
+// "Photo by Jane, CC BY 2.0, via Openverse" (empty for drawings)
+const creditFor = (photo) =>
+  photo && !photo.rejected
+    ? {
+        text: `Photo by ${photo.photographer}, ${photo.license}, via ${photo.source}`,
+        url: photo.sourceUrl,
+      }
+    : undefined;
+
 const imageFor = (photo, shape, color) =>
   photo && !photo.rejected
     ? photo.image
@@ -79,6 +88,7 @@ const buildProduct = (style, color, n, photos) => {
     occasions: style.occasions,
     tags: style.tags,
     image: imageFor(photos[slug], style.shape, color),
+    imageCredit: creditFor(photos[slug]),
     stock: stockFor(n),
     rating: {
       rate: Number((3.5 + pseudoRandom(n + 1000) * 1.5).toFixed(1)),
