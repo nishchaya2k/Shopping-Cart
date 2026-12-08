@@ -64,8 +64,8 @@ const Home = () => {
                 Discover everyday essentials
               </h1>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-600">
-                Tees, shirts, jeans, dresses, jackets, shoes and bags in every
-                colour, from trusted brands at fair prices.
+                A curated selection of clothing, accessories, jewelery and
+                electronics — from trusted brands, at fair prices.
               </p>
             </div>
             <div className="hidden gap-2 lg:flex lg:flex-wrap lg:justify-end">

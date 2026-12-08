@@ -32,19 +32,11 @@ const toPositiveInt = (value, fallback, name) => {
 
 /**
  * GET /api/v1/products
- * Query: category (comma separated), gender, minPrice, maxPrice, q, sort, page, limit,
+ * Query: category (comma separated), minPrice, maxPrice, q, sort, page, limit,
  *        ids (comma separated product ids, used by the wishlist)
  */
 const getAllProducts = asyncHandler(async (req, res) => {
-  const {
-    category,
-    gender,
-    minPrice,
-    maxPrice,
-    q,
-    ids,
-    sort = "featured",
-  } = req.query;
+  const { category, minPrice, maxPrice, q, ids, sort = "featured" } = req.query;
 
   const filter = { isActive: true };
 
@@ -67,8 +59,6 @@ const getAllProducts = asyncHandler(async (req, res) => {
     if (categories.length) filter.category = { $in: categories };
   }
 
-  if (gender) filter.gender = String(gender).toLowerCase();
-
   const min = toNumber(minPrice, "minPrice");
   const max = toNumber(maxPrice, "maxPrice");
   if (min !== undefined && max !== undefined && min > max) {
@@ -87,11 +77,6 @@ const getAllProducts = asyncHandler(async (req, res) => {
       { title: regex },
       { description: regex },
       { category: regex },
-      { brand: regex },
-      { color: regex },
-      { material: regex },
-      { tags: regex },
-      { occasions: regex },
     ];
   }
 

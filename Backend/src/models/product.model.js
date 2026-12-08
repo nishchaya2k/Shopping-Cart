@@ -43,35 +43,6 @@ const productSchema = new Schema(
       type: String,
       required: true,
     },
-    // Who took the photo (real photos only), shown under the image
-    imageCredit: {
-      text: String,
-      url: String,
-    },
-    brand: {
-      type: String,
-      trim: true,
-    },
-    gender: {
-      type: String,
-      enum: ["men", "women", "unisex"],
-      default: "unisex",
-      index: true,
-    },
-    color: {
-      type: String,
-      trim: true,
-      lowercase: true,
-    },
-    sizes: [String],
-    material: {
-      type: String,
-      trim: true,
-    },
-    // e.g. ["office", "party"], ["beach", "summer"]
-    occasions: [String],
-    // Extra search words, e.g. ["denim", "oversized"]
-    tags: [String],
     stock: {
       type: Number,
       required: true,

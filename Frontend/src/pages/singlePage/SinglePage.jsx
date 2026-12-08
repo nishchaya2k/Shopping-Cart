@@ -30,7 +30,6 @@ import IconButton from "../../components/ui/IconButton";
 import QuantityStepper from "../../components/ui/QuantityStepper";
 import { maxAllowed } from "../../utils/cartLimits";
 import { cn } from "../../utils/cn";
-import { isPhoto } from "../../utils/productImage";
 import { formatCategoryLabel, formatCurrency } from "../../utils/format";
 import {
   getDiscountPercent,
@@ -107,22 +106,8 @@ const SinglePage = () => {
                 <img
                   src={post.image}
                   alt={post.title}
-                  className={
-                    isPhoto(post.image)
-                      ? "h-full w-full object-cover"
-                      : "max-h-[78%] max-w-[78%] object-contain mix-blend-multiply"
-                  }
+                  className="max-h-[78%] max-w-[78%] object-contain mix-blend-multiply"
                 />
-                {post.imageCredit?.text && (
-                  <a
-                    href={post.imageCredit.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="absolute bottom-2 right-2 max-w-[90%] truncate rounded bg-black/50 px-2 py-0.5 text-2xs text-white hover:bg-black/70"
-                  >
-                    {post.imageCredit.text}
-                  </a>
-                )}
               </div>
 
               <div className="flex flex-col">
