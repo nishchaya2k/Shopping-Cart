@@ -34,25 +34,33 @@ The catalog lives in `src/seed/catalog.js` (40 styles, each in a few colours). T
 #### Real product photos (Kaggle dataset)
 
 Products show a drawing until they have a real photo. Real photos come from the Kaggle dataset
-[Fashion Product Images (Small)](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small) by Param Aggarwal.
+[Fashion Product Images Dataset](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset)
+by Param Aggarwal. The full dataset is 25 GB, but the script downloads **only what it needs**: `styles.csv` and about 126 photos.
 
-1. Download the dataset from Kaggle (sign in, then "Download", about 600 MB).
-2. Unzip it **outside this repo** so the 44,000 photos are never committed, for example to
-   `~/datasets/fashion-product-images-small` (it holds `styles.csv` and an `images/` folder).
-3. In `Backend`, run:
+**One-time setup (Mac):**
+
+1. Install the Kaggle command line tool: `pip3 install kaggle`
+   (if pip says "externally managed", use `brew install pipx && pipx install kaggle` instead).
+   Check it works: `kaggle --version`
+2. Create an API token: sign in at https://www.kaggle.com/settings/api and click **Generate New Token** (under "API").
+3. Save the token where the tool looks for it:
    ```bash
-   npm run dataset-photos -- ~/datasets/fashion-product-images-small
+   mkdir -p ~/.kaggle
+   echo "PASTE_YOUR_TOKEN_HERE" > ~/.kaggle/access_token
+   chmod 600 ~/.kaggle/access_token
    ```
-   It reads `styles.csv`, picks the best photo for each product by type, colour and gender, copies it to
-   `Frontend/public/photos/`, writes `src/seed/photoCredits.json`, and rebuilds `products.json`. It takes a few seconds.
-   At the end it lists any product that got a photo in a different colour, so you can check those.
-4. Look through `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in `photoCredits.json`
-   and run the same command again. It picks a different photo. Products that already have a good photo are kept.
-5. Commit `Frontend/public/photos/`, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
+   (If you have an older `kaggle.json` file instead, put it at `~/.kaggle/kaggle.json`; that works too.)
 
-The small dataset's photos are 60×80 pixels, so they look a little soft when enlarged. For sharp photos, use the full
-[Fashion Product Images Dataset](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset) (about 25 GB)
-the same way; it has the same `styles.csv` and `images/` layout.
+**Get the photos (in `Backend`):**
+
+1. `npm run dataset-photos`
+   It downloads `styles.csv`, picks the best photo for each product by type, colour and gender, downloads just those photos
+   into `~/kaggle-fashion-cache` (outside the repo), copies them to `Frontend/public/photos/` (shrunk to 900px on a Mac),
+   writes `src/seed/photoCredits.json`, and rebuilds `products.json`. It takes a few minutes.
+   At the end it lists any product that got a photo in a different colour, so you can check those.
+2. Look through `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in `photoCredits.json`
+   and run `npm run dataset-photos` again. It picks a different photo. Products with a good photo are kept.
+3. Commit `Frontend/public/photos/`, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
 
 **Licence note:** Kaggle lists this dataset as MIT, but the photos are product shots from the Myntra store and may show
 real brand logos. Use them for learning and portfolio projects, not for a real shop. Each product page credits the dataset.
