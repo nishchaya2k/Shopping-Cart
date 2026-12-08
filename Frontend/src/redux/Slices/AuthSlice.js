@@ -119,4 +119,7 @@ const AuthSlice = createSlice({
   },
 });
 
+// Replace the saved user, e.g. after they become a seller
+export const { signedIn } = AuthSlice.actions;
+
 export default AuthSlice.reducer;

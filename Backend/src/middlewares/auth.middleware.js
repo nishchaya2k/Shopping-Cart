@@ -37,3 +37,16 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
   req.user = user;
   next();
 });
+
+/**
+ * Use after verifyJWT. Only lets users with one of these roles through,
+ * e.g. router.get("/dashboard", verifyJWT, requireRole("seller"), ...)
+ */
+export const requireRole =
+  (...roles) =>
+  (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+      throw new ApiError(403, "You don't have access to this page");
+    }
+    next();
+  };

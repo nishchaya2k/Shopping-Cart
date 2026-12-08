@@ -52,6 +52,8 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | POST | `/api/v1/orders` | Needs login. Checkout: `{ shippingAddress: { fullName, line1, city, postalCode, country, phone? } }`. Turns the saved cart into an order, takes items out of stock, empties the cart. Pay on delivery |
 | GET | `/api/v1/orders` | Needs login. Your orders, newest first |
 | GET | `/api/v1/orders/:orderId` | Needs login. One of your orders |
+| POST | `/api/v1/seller/register` | Signed in. Body: `shopName`, `phone`, `line1`, `city`, `postalCode`, `country`. Makes the user a seller (they can still shop) |
+| GET | `/api/v1/seller/dashboard` | Sellers only. Shop details and counts (empty until later phases) |
 
 Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
 

@@ -6,6 +6,7 @@ import { FiHeart, FiMenu, FiShoppingCart, FiX } from "react-icons/fi";
 import Logo from "./Logo";
 import SearchBar from "./SearchBar";
 import AccountMenu from "./AccountMenu";
+import SellerLink from "./SellerLink";
 import useCart from "../../hooks/useCart";
 import IconButton from "../ui/IconButton";
 import { PRIMARY_NAV } from "../../config/navigation";
@@ -107,6 +108,7 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <SellerLink />
             <NavLink
               to="/wishlist"
               aria-label={`Wishlist, ${wishlistCount} saved`}

@@ -11,6 +11,8 @@ import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import OrderDetail from "./pages/OrderDetail";
 import SinglePage from "./pages/singlePage/SinglePage";
+import SellerRegister from "./pages/seller/SellerRegister";
+import SellerDashboard from "./pages/seller/SellerDashboard";
 import { loadCurrentUser } from "./redux/Slices/AuthSlice";
 
 /**
@@ -37,6 +39,8 @@ const App = () => {
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/orders" element={<Orders />} />
       <Route path="/orders/:orderId" element={<OrderDetail />} />
+      <Route path="/seller/register" element={<SellerRegister />} />
+      <Route path="/seller" element={<SellerDashboard />} />
     </Routes>
   );
 };
