@@ -8,7 +8,7 @@
  *   Frontend/public/products/*.svg        (one drawing per type + colour)
  *
  * A product uses its real photo when photoCredits.json has one
- * (see fetchImages.js), otherwise its drawing.
+ * (see datasetPhotos.js), otherwise its drawing.
  *
  * Stock, discounts, ratings and "new" flags are made up but fixed
  * (no randomness), so every run gives the same result.
@@ -25,7 +25,7 @@ const DATA_FILE = path.join(HERE, "products.json");
 const IMAGE_DIR = path.join(HERE, "../../../Frontend/public/products");
 const CREDITS_FILE = path.join(HERE, "photoCredits.json");
 
-// Real photos downloaded by fetchImages.js (empty until it has run)
+// Real photos picked by datasetPhotos.js (empty until it has run)
 const readPhotos = async () => {
   try {
     return JSON.parse(await fs.readFile(CREDITS_FILE, "utf8"));
@@ -50,13 +50,10 @@ const stockFor = (n) => {
 };
 
 // The real photo if there is a good one, otherwise the drawing
-// "Photo by Jane, CC BY 2.0, via Openverse" (empty for drawings)
+// "Image: Fashion Product Images dataset (Kaggle)" (none for drawings)
 const creditFor = (photo) =>
   photo && !photo.rejected
-    ? {
-        text: `Photo by ${photo.photographer}, ${photo.license}, via ${photo.source}`,
-        url: photo.sourceUrl,
-      }
+    ? { text: `Image: ${photo.source}`, url: photo.sourceUrl }
     : undefined;
 
 const imageFor = (photo, shape, color) =>

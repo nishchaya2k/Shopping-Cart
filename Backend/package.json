@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "seed": "node -r dotenv/config src/seed/seedProducts.js",
     "build-catalog": "node src/seed/buildCatalog.js",
-    "fetch-images": "node -r dotenv/config src/seed/fetchImages.js && npm run build-catalog"
+    "dataset-photos": "node src/seed/datasetPhotos.js"
   },
   "keywords": [
     "Javascript",

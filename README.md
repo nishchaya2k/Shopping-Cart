@@ -31,24 +31,31 @@ The catalog lives in `src/seed/catalog.js` (40 styles, each in a few colours). T
 `npm run build-catalog`. That rewrites `src/seed/products.json` and the colour-matched drawings in
 `Frontend/public/products/` (shapes are in `src/seed/shapes.js`). Then run `npm run seed` again.
 
-#### Real product photos
+#### Real product photos (Kaggle dataset)
 
-Products show a drawing until they have a real photo. To download real photos (no account needed):
+Products show a drawing until they have a real photo. Real photos come from the Kaggle dataset
+[Fashion Product Images (Small)](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small) by Param Aggarwal.
 
-1. Run `npm run fetch-images`. It searches one photo per product (for example "red Pique Polo Shirt") on
-   [Openverse](https://openverse.org), which has free Creative Commons photos and needs no key.
-   It saves the photos to `Frontend/public/photos/`, writes the photographer, licence and link to
-   `src/seed/photoCredits.json`, and rebuilds `products.json`. It takes about 15 minutes because it goes slowly
-   to stay under the free limit. It saves after every photo, so if it stops (for example "still rate limiting"),
-   wait a while and run it again: it carries on where it left off. Products with no match keep their drawing.
-2. Look through the photos in `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in
-   `photoCredits.json` and run `npm run fetch-images` again. It picks a different photo.
-3. Commit the photos, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
+1. Download the dataset from Kaggle (sign in, then "Download", about 600 MB).
+2. Unzip it **outside this repo** so the 44,000 photos are never committed, for example to
+   `~/datasets/fashion-product-images-small` (it holds `styles.csv` and an `images/` folder).
+3. In `Backend`, run:
+   ```bash
+   npm run dataset-photos -- ~/datasets/fashion-product-images-small
+   ```
+   It reads `styles.csv`, picks the best photo for each product by type, colour and gender, copies it to
+   `Frontend/public/photos/`, writes `src/seed/photoCredits.json`, and rebuilds `products.json`. It takes a few seconds.
+   At the end it lists any product that got a photo in a different colour, so you can check those.
+4. Look through `Frontend/public/photos/`. For a bad one, add `"rejected": true` to its entry in `photoCredits.json`
+   and run the same command again. It picks a different photo. Products that already have a good photo are kept.
+5. Commit `Frontend/public/photos/`, `photoCredits.json` and `products.json`, run `npm run seed`, and redeploy the frontend.
 
-Optional: if you have a [Pixabay](https://pixabay.com/api/docs/) key, add `PIXABAY_API_KEY=your_key` to `Backend/.env`
-and the script uses Pixabay instead (faster, fashion-focused photos).
+The small dataset's photos are 60×80 pixels, so they look a little soft when enlarged. For sharp photos, use the full
+[Fashion Product Images Dataset](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset) (about 25 GB)
+the same way; it has the same `styles.csv` and `images/` layout.
 
-Each photo's credit (photographer and licence) is shown on its product page, as Creative Commons licences require.
+**Licence note:** Kaggle lists this dataset as MIT, but the photos are product shots from the Myntra store and may show
+real brand logos. Use them for learning and portfolio projects, not for a real shop. Each product page credits the dataset.
 Credits are in `photoCredits.json`.
 
 Check it is up: http://localhost:8000/api/v1/healthcheck
