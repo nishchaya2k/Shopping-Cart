@@ -87,8 +87,9 @@ const seed = async () => {
   const products = await loadProducts(fresh);
 
   await connectDB();
-  const { deletedCount } = await Product.deleteMany({});
-  console.log(`Deleted ${deletedCount} existing products`);
+  // Only the store's own products; products added by sellers are kept
+  const { deletedCount } = await Product.deleteMany({ seller: null });
+  console.log(`Deleted ${deletedCount} existing store products`);
 
   const inserted = await Product.insertMany(products);
   console.log(`Inserted ${inserted.length} products`);

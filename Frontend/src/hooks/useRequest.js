@@ -7,11 +7,13 @@ import { useEffect, useState } from "react";
  *
  * @param {() => Promise<any> | null} request - pass null to wait (e.g. not signed in yet)
  * @param {Array} deps - re-run when these change
+ * Returns { data, loading, error, reload }; call reload() to fetch again.
  */
 const useRequest = (request, deps) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!request) return undefined;
@@ -28,9 +30,11 @@ const useRequest = (request, deps) => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, version]);
 
-  return { data, loading, error };
+  const reload = () => setVersion((v) => v + 1);
+
+  return { data, loading, error, reload };
 };
 
 export default useRequest;

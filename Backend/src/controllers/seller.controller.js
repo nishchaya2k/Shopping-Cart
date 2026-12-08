@@ -1,3 +1,4 @@
+import { Product } from "../models/product.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -47,15 +48,20 @@ const registerSeller = asyncHandler(async (req, res) => {
 
 /**
  * GET /api/v1/seller/dashboard  (sellers only)
- * Empty for now: products, orders and sales come in later phases.
+ * Orders and sales come in a later phase.
  */
 const getSellerDashboard = asyncHandler(async (req, res) => {
+  const products = await Product.countDocuments({
+    seller: req.user._id,
+    isActive: true,
+  });
+
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        { shop: req.user.shop, products: 0, orders: 0, sales: 0 },
+        { shop: req.user.shop, products, orders: 0, sales: 0 },
         "Seller dashboard fetched"
       )
     );

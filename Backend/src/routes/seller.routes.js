@@ -3,16 +3,33 @@ import {
   getSellerDashboard,
   registerSeller,
 } from "../controllers/seller.controller.js";
+import {
+  createProduct,
+  deleteProduct,
+  getMyProducts,
+  updateProduct,
+} from "../controllers/sellerProduct.controller.js";
 import { requireRole, verifyJWT } from "../middlewares/auth.middleware.js";
+import { uploadImage } from "../middlewares/multer.middleware.js";
 
 const router = Router();
 
 // Any signed-in user can become a seller
 router.route("/register").post(verifyJWT, registerSeller);
 
-// Sellers only
+// Everything below is for sellers only
+const sellerOnly = [verifyJWT, requireRole("seller", "admin")];
+
+router.route("/dashboard").get(sellerOnly, getSellerDashboard);
+
 router
-  .route("/dashboard")
-  .get(verifyJWT, requireRole("seller", "admin"), getSellerDashboard);
+  .route("/products")
+  .get(sellerOnly, getMyProducts)
+  .post(sellerOnly, uploadImage, createProduct);
+
+router
+  .route("/products/:productId")
+  .patch(sellerOnly, uploadImage, updateProduct)
+  .delete(sellerOnly, deleteProduct);
 
 export default router;

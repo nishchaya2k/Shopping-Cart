@@ -31,3 +31,6 @@ export const CATEGORY_PAIRS = {
 };
 export const DEFAULT_SUGGESTION_LIMIT = 4;
 export const MAX_SUGGESTION_LIMIT = 12;
+
+// Seller product images
+export const MAX_IMAGE_SIZE_MB = 2;
