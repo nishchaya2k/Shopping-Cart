@@ -2,6 +2,20 @@ import mongoose, { Schema } from "mongoose";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
+const shopSchema = new Schema(
+  {
+    shopName: { type: String, required: true, trim: true, maxlength: 80 },
+    phone: { type: String, required: true, trim: true },
+    address: {
+      line1: { type: String, required: true, trim: true },
+      city: { type: String, required: true, trim: true },
+      postalCode: { type: String, required: true, trim: true },
+      country: { type: String, required: true, trim: true },
+    },
+  },
+  { _id: false, timestamps: true }
+);
+
 const userSchema = new Schema(
   {
     fullName: {
@@ -25,8 +39,13 @@ const userSchema = new Schema(
     },
     role: {
       type: String,
-      enum: ["user", "admin"],
+      enum: ["user", "seller", "admin"],
       default: "user",
+    },
+    // Filled in when the user becomes a seller (a seller can still shop)
+    shop: {
+      type: shopSchema,
+      default: undefined,
     },
     refreshToken: {
       type: String,

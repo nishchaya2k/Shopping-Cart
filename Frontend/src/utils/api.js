@@ -90,9 +90,9 @@ export const fetchDataFromApi = async (endpoint, params, signal) => {
  * Request for signed-in features (auth, cart, orders). These never use the
  * fake store fallback: if the backend is down, the feature isn't available.
  */
-export const apiRequest = async (method, url, body) => {
+export const apiRequest = async (method, url, body, config = {}) => {
   try {
-    const { data } = await api.request({ method, url, data: body });
+    const { data } = await api.request({ method, url, data: body, ...config });
     return data.data;
   } catch (err) {
     if (!err.response) {

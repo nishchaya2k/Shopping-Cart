@@ -1,8 +1,8 @@
 import React from "react";
 import Input from "../ui/Input";
 
-const FIELDS = [
-  { name: "fullName", label: "Full name", autoComplete: "name", wide: true },
+// Street, city, postal code, country: shared by the shipping and shop forms
+export const ADDRESS_LINE_FIELDS = [
   {
     name: "line1",
     label: "Address",
@@ -12,6 +12,11 @@ const FIELDS = [
   { name: "city", label: "City", autoComplete: "address-level2" },
   { name: "postalCode", label: "Postal code", autoComplete: "postal-code" },
   { name: "country", label: "Country", autoComplete: "country-name" },
+];
+
+const SHIPPING_FIELDS = [
+  { name: "fullName", label: "Full name", autoComplete: "name", wide: true },
+  ...ADDRESS_LINE_FIELDS,
   {
     name: "phone",
     label: "Phone (optional)",
@@ -29,12 +34,18 @@ export const REQUIRED_ADDRESS_FIELDS = [
 ];
 
 /**
- * Shipping address fields. The parent owns the values:
- * `address` is an object, `onChange(name, value)` updates one field.
+ * Address fields (shipping by default; pass `fields` for other forms).
+ * The parent owns the values: `address` is an object,
+ * `onChange(name, value)` updates one field.
  */
-const AddressForm = ({ address, onChange, errors = {} }) => (
+const AddressForm = ({
+  address,
+  onChange,
+  errors = {},
+  fields = SHIPPING_FIELDS,
+}) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {FIELDS.map(({ name, label, autoComplete, type = "text", wide }) => (
+    {fields.map(({ name, label, autoComplete, type = "text", wide }) => (
       <Input
         key={name}
         id={`address-${name}`}

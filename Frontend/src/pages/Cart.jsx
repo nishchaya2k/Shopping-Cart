@@ -8,6 +8,7 @@ import CartItem from "../components/Body/CartItem";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/Body/EmptyState";
 import OrderSummary from "../components/Checkout/OrderSummary";
+import CartSuggestions from "../components/Cart/CartSuggestions";
 import { formatCurrency } from "../utils/format";
 import useCart from "../hooks/useCart";
 import { calculateTotals, FREE_SHIPPING_THRESHOLD } from "../utils/cartTotals";
@@ -83,6 +84,8 @@ const Cart = () => {
             </Link>
           </EmptyState>
         )}
+
+        {cart.length > 0 && <CartSuggestions cartItems={cart} />}
       </main>
     </>
   );

@@ -43,6 +43,13 @@ const productSchema = new Schema(
       type: String,
       required: true,
     },
+    // The seller who added it. null for the store's own (seeded) products
+    seller: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
     stock: {
       type: Number,
       required: true,

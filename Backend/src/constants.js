@@ -20,3 +20,17 @@ export const FREE_SHIPPING_THRESHOLD = 50;
 export const SHIPPING_FEE = 5.99;
 export const TAX_RATE = 0.08;
 export const MAX_QUANTITY_PER_ITEM = 10;
+
+// Cart suggestions: which categories go well together.
+// Edit this list to change what the cart suggests.
+export const CATEGORY_PAIRS = {
+  "women's clothing": ["jewelery"],
+  jewelery: ["women's clothing"],
+  "men's clothing": ["women's clothing"], // gifts for someone else
+  electronics: [],
+};
+export const DEFAULT_SUGGESTION_LIMIT = 4;
+export const MAX_SUGGESTION_LIMIT = 12;
+
+// Seller product images
+export const MAX_IMAGE_SIZE_MB = 2;
