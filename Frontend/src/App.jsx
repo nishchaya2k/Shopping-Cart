@@ -14,6 +14,8 @@ import SinglePage from "./pages/singlePage/SinglePage";
 import SellerRegister from "./pages/seller/SellerRegister";
 import SellerDashboard from "./pages/seller/SellerDashboard";
 import SellerProductForm from "./pages/seller/SellerProductForm";
+import SellerOrders from "./pages/seller/SellerOrders";
+import SellerOrderDetail from "./pages/seller/SellerOrderDetail";
 import { loadCurrentUser } from "./redux/Slices/AuthSlice";
 
 /**
@@ -47,6 +49,8 @@ const App = () => {
         path="/seller/products/:productId/edit"
         element={<SellerProductForm />}
       />
+      <Route path="/seller/orders" element={<SellerOrders />} />
+      <Route path="/seller/orders/:orderId" element={<SellerOrderDetail />} />
     </Routes>
   );
 };

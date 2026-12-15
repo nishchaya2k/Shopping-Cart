@@ -26,3 +26,18 @@ export const saveProduct = (id, fields, imageFile) => {
       })
     : apiRequest("post", "/seller/products", form, { timeout: UPLOAD_TIMEOUT });
 };
+
+// Orders with my products. status: "placed" | "shipped" | "delivered" (optional)
+export const getSellerOrders = (status) =>
+  apiRequest("get", "/seller/orders", undefined, {
+    params: status ? { status } : undefined,
+  });
+export const getSellerOrder = (orderId) =>
+  apiRequest("get", `/seller/orders/${orderId}`);
+
+/**
+ * Moves my items in an order to `status` ("shipped" or "delivered").
+ * With productId only that item, otherwise all my items one step behind.
+ */
+export const updateSellerOrderStatus = (orderId, status, productId) =>
+  apiRequest("patch", `/seller/orders/${orderId}`, { status, productId });
