@@ -54,11 +54,14 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/orders` | Needs login. Your orders, newest first |
 | GET | `/api/v1/orders/:orderId` | Needs login. One of your orders |
 | POST | `/api/v1/seller/register` | Signed in. Body: `shopName`, `phone`, `line1`, `city`, `postalCode`, `country`. Makes the user a seller (they can still shop) |
-| GET | `/api/v1/seller/dashboard` | Sellers only. Shop details and counts |
+| GET | `/api/v1/seller/dashboard` | Sellers only. Shop details, product count, `orders`, `toShip` (orders with items still to ship) and `sales` |
 | GET | `/api/v1/seller/products` | Sellers only. Your products, newest first |
 | POST | `/api/v1/seller/products` | Sellers only. Multipart form: `title`, `description`, `category`, `price`, `compareAtPrice` (optional), `stock`, `image` (JPG/PNG/WebP, max 2 MB). Image goes to Cloudinary |
 | PATCH | `/api/v1/seller/products/:productId` | Sellers only, own products. Same fields, `image` optional |
 | DELETE | `/api/v1/seller/products/:productId` | Sellers only, own products. Hides it from the shop (kept for past orders) |
+| GET | `/api/v1/seller/orders` | Sellers only. Orders with your products, newest first, showing only your items, your subtotal and the shipping address. `status` (`placed`, `shipped`, `delivered`) keeps orders that have items in that status |
+| GET | `/api/v1/seller/orders/:orderId` | Sellers only. One order that has your products |
+| PATCH | `/api/v1/seller/orders/:orderId` | Sellers only. `{ status: "shipped" \| "delivered", productId? }`. Moves your items one step (placed > shipped > delivered); skipping a step or going back is refused. With `productId`, only that item. The order's own status follows its items (the least far along) |
 
 Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
 

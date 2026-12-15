@@ -6,30 +6,13 @@ import Navbar from "../components/Header/Navbar";
 import CheckoutItems from "../components/Checkout/CheckoutItems";
 import OrderSummary from "../components/Checkout/OrderSummary";
 import OrderStatusBadge from "../components/Orders/OrderStatusBadge";
+import AddressBlock from "../components/Orders/AddressBlock";
 import EmptyState from "../components/Body/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
 import useRequireAuth from "../hooks/useRequireAuth";
 import useRequest from "../hooks/useRequest";
 import { getOrder } from "../utils/orderApi";
 import { formatOrderDate, shortOrderId } from "../utils/orderStatus";
-
-const AddressBlock = ({ address }) => (
-  <address className="text-sm not-italic leading-relaxed text-ink-700">
-    {address.fullName}
-    <br />
-    {address.line1}
-    <br />
-    {address.city} {address.postalCode}
-    <br />
-    {address.country}
-    {address.phone && (
-      <>
-        <br />
-        {address.phone}
-      </>
-    )}
-  </address>
-);
 
 const OrderDetail = () => {
   const { orderId } = useParams();
@@ -79,6 +62,9 @@ const OrderDetail = () => {
                       ...item,
                       id: item.product,
                     }))}
+                    showStatus={order.items.some(
+                      (item) => item.status !== order.status,
+                    )}
                   />
                 </section>
                 <section className="rounded-2xl border border-ink-200/80 bg-white p-6 shadow-card">
