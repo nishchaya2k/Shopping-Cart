@@ -305,7 +305,7 @@ test("gemini: a 429 becomes a friendly busy error", async () => {
       },
     },
   };
-  const provider = createGeminiProvider({ client });
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
   await assert.rejects(
     provider.streamTurn({
       system: "",
@@ -452,7 +452,7 @@ test("gemini: other errors name Gemini's status", async () => {
       },
     },
   };
-  const provider = createGeminiProvider({ client });
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
   await assert.rejects(
     provider.streamTurn({
       system: "",
@@ -478,4 +478,102 @@ test("gemini: tools without inputs send no schema", () => {
   ]);
   assert.equal(functionDeclarations[0].parametersJsonSchema, undefined);
   assert.ok(functionDeclarations[1].parametersJsonSchema);
+});
+
+const failingClient = (failures) => {
+  const tried = [];
+  return {
+    tried,
+    models: {
+      generateContentStream: async (req) => {
+        tried.push(req.model);
+        const status = failures(req.model, tried.length);
+        if (status) {
+          const error = new Error(`error ${status}`);
+          error.status = status;
+          throw error;
+        }
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: "ok" }] } }] };
+        })();
+      },
+    },
+  };
+};
+
+test("gemini: a busy model (503) is retried, then the next model is used", async () => {
+  const client = failingClient((model) =>
+    model === "gemini-3.5-flash" ? 503 : 0
+  );
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  const reply = await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.equal(reply.text, "ok");
+  assert.deepEqual(client.tried, [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash",
+    "gemini-2.5-flash",
+  ]);
+  // Busy is temporary: the first model stays first for the next question
+  assert.equal(provider.model, "gemini-3.5-flash");
+});
+
+test("gemini: a one-off 503 succeeds on retry", async () => {
+  const client = failingClient((model, n) => (n === 1 ? 503 : 0));
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  const reply = await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.equal(reply.text, "ok");
+  assert.deepEqual(client.tried, ["gemini-3.5-flash", "gemini-3.5-flash"]);
+});
+
+test("gemini: out of quota (429) moves straight to the next model", async () => {
+  const client = failingClient((model) =>
+    model === "gemini-3.5-flash" ? 429 : 0
+  );
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.deepEqual(client.tried, ["gemini-3.5-flash", "gemini-2.5-flash"]);
+});
+
+test("gemini: gives up after a few tries", async () => {
+  const client = failingClient(() => 503);
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  await assert.rejects(
+    provider.streamTurn({
+      system: "",
+      messages: [{ role: "user", text: "x" }],
+    }),
+    /Gemini error 503/
+  );
+  assert.equal(client.tried.length, 5);
+});
+
+test("gemini: no retry once text has reached the buyer", async () => {
+  let calls = 0;
+  const client = {
+    models: {
+      generateContentStream: async () => {
+        calls += 1;
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: "Half" }] } }] };
+          const error = new Error("dropped");
+          error.status = 503;
+          throw error;
+        })();
+      },
+    },
+  };
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  await assert.rejects(
+    provider.streamTurn({ system: "", messages: [{ role: "user", text: "x" }] })
+  );
+  assert.equal(calls, 1);
 });
