@@ -18,6 +18,7 @@ cd Backend
 # create .env with: PORT, MONGODB_URI, CROSS_ORIGIN,
 # ACCESS_TOKEN_SECRET, ACCESS_TOKEN_EXPIRY, REFRESH_TOKEN_SECRET, REFRESH_TOKEN_EXPIRY,
 # CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (for seller product images)
+# GEMINI_API_KEY (for the shopping assistant, see below)
 npm install
 npm run dev
 ```
@@ -53,6 +54,7 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | POST | `/api/v1/orders` | Needs login. Checkout: `{ shippingAddress: { fullName, line1, city, postalCode, country, phone? } }`. Turns the saved cart into an order, takes items out of stock, empties the cart. Pay on delivery |
 | GET | `/api/v1/orders` | Needs login. Your orders, newest first |
 | GET | `/api/v1/orders/:orderId` | Needs login. One of your orders |
+| POST | `/api/v1/assistant/chat` | Needs login. Shopping assistant, see below. `{ messages: [{ role: "user" \| "assistant", text, products? }] }`, answer streamed as Server-Sent Events |
 | POST | `/api/v1/seller/register` | Signed in. Body: `shopName`, `phone`, `line1`, `city`, `postalCode`, `country`. Makes the user a seller (they can still shop) |
 | GET | `/api/v1/seller/dashboard` | Sellers only. Shop details, product count, `orders`, `toShip` (orders with items still to ship) and `sales` |
 | GET | `/api/v1/seller/products` | Sellers only. Your products, newest first |
@@ -64,6 +66,24 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | PATCH | `/api/v1/seller/orders/:orderId` | Sellers only. `{ status: "shipped" \| "delivered", productId? }`. Moves your items one step (placed > shipped > delivered); skipping a step or going back is refused. With `productId`, only that item. The order's own status follows its items (the least far along) |
 
 Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
+
+### Shopping assistant
+
+Signed-in buyers get an "Ask the assistant" button at the bottom right of the shop pages. It can find products from a description, answer questions about them, compare them, show the cart, offer to add an item (the buyer presses **Add to cart** to confirm) and tell the buyer where their orders are. It can't check out, pay, cancel or refund, and it never sees other users' data: every lookup runs as the signed-in buyer. The chat is kept in the browser for this visit only.
+
+It uses Google Gemini. Get a free API key from [Google AI Studio](https://aistudio.google.com/apikey) and add it to `Backend/.env` (on Vercel: Project Settings > Environment Variables). Never commit the key.
+
+| Env var | Needed | Notes |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Yes | Without it the assistant answers "isn't set up yet" and the rest of the app works as before |
+| `GEMINI_MODEL` | No | Default `gemini-flash-latest` (Google's current Flash model). Set e.g. `gemini-3.5-flash` to pin one |
+| `ASSISTANT_PROVIDER` | No | Default `gemini`. To use another AI provider, add a file next to `Backend/src/assistant/providers/gemini.js` with the same `streamTurn` function and list it in `providers/index.js` |
+
+Limits are in `Backend/src/assistant/config.js`: at most 5 rounds of lookups per question, 8 questions a minute and 150 a day per buyer, one answer at a time. The per-buyer limits are counted in memory, so on Vercel each running instance counts separately. The free Gemini tier has its own, lower per-minute limit; when it's hit the assistant says it's busy and to try again in a minute.
+
+Code: `Backend/src/assistant/` (tools, prompt, provider), `Frontend/src/components/Assistant/`.
+
+Tests: `cd Backend && npm test`
 
 ### Frontend
 

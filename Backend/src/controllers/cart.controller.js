@@ -1,18 +1,13 @@
 import mongoose from "mongoose";
-import { Cart } from "../models/cart.model.js";
 import { Product } from "../models/product.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { calculateTotals } from "../utils/priceTotals.js";
+import { buildCartView, getOrCreateCart } from "../utils/cartView.js";
 import { MAX_QUANTITY_PER_ITEM } from "../constants.js";
 import { assertValidId } from "../utils/validateId.js";
 
 /* ---------- small helpers ---------- */
-
-const getOrCreateCart = async (userId) =>
-  (await Cart.findOne({ user: userId })) ||
-  (await Cart.create({ user: userId, items: [] }));
 
 // The most of one product a user can have in the cart
 const maxAllowed = (product) => Math.min(product.stock, MAX_QUANTITY_PER_ITEM);
@@ -56,30 +51,11 @@ const assertWithinLimit = (product, quantity) => {
 const findItem = (cart, productId) =>
   cart.items.find((item) => item.product.toString() === String(productId));
 
-// Sends the cart with full product details and server-calculated totals.
-// Products that were removed or hidden since being added are left out.
-const sendCart = async (res, cart, message, statusCode = 200) => {
-  await cart.populate("items.product");
-
-  const items = cart.items
-    .filter((item) => item.product?.isActive)
-    .map((item) => ({
-      product: item.product,
-      quantity: item.quantity,
-      lineTotal: Math.round(item.product.price * item.quantity * 100) / 100,
-    }));
-
-  const totals = calculateTotals(
-    items.map((item) => ({
-      price: item.product.price,
-      quantity: item.quantity,
-    }))
-  );
-
-  return res
+// Sends the cart with full product details and server-calculated totals
+const sendCart = async (res, cart, message, statusCode = 200) =>
+  res
     .status(statusCode)
-    .json(new ApiResponse(statusCode, { items, totals }, message));
-};
+    .json(new ApiResponse(statusCode, await buildCartView(cart), message));
 
 /* ---------- route handlers ---------- */
 

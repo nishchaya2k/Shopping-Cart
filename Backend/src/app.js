@@ -22,6 +22,9 @@ app.use(
   })
 );
 
+// The assistant gets the chat history with each question, so it can send a
+// bit more. (Once parsed here, the general parser below skips the body.)
+app.use("/api/v1/assistant", express.json({ limit: "64kb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(cookieParser());
@@ -34,6 +37,7 @@ import userRouter from "./routes/user.routes.js";
 import cartRouter from "./routes/cart.routes.js";
 import orderRouter from "./routes/order.routes.js";
 import sellerRouter from "./routes/seller.routes.js";
+import assistantRouter from "./routes/assistant.routes.js";
 
 //routes declaration
 app.use("/api/v1/healthcheck", healthcheckRouter);
@@ -55,6 +59,7 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/orders", orderRouter);
 app.use("/api/v1/seller", sellerRouter);
+app.use("/api/v1/assistant", assistantRouter);
 
 //http://localhost:8000/api/v1/products
 
