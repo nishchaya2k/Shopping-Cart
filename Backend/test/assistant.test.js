@@ -8,6 +8,7 @@ import { createRateLimiter } from "../src/assistant/rateLimit.js";
 import {
   createGeminiProvider,
   toGeminiContents,
+  toGeminiTools,
 } from "../src/assistant/providers/gemini.js";
 import { makeChatHandler } from "../src/controllers/assistant.controller.js";
 import { errorHandler } from "../src/middlewares/error.middleware.js";
@@ -411,4 +412,70 @@ test("route returns 429 JSON when rate limited, 400 for bad input", async () => 
   } finally {
     server.close();
   }
+});
+
+test("gemini: moves to the next model when one isn't found", async () => {
+  const tried = [];
+  const client = {
+    models: {
+      generateContentStream: async (req) => {
+        tried.push(req.model);
+        if (req.model === "retired-model") {
+          const error = new Error("models/retired-model is not found");
+          error.status = 404;
+          throw error;
+        }
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: "Hi" }] } }] };
+        })();
+      },
+    },
+  };
+  const provider = createGeminiProvider({ client, model: "retired-model" });
+  const reply = await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.equal(reply.text, "Hi");
+  assert.deepEqual(tried, ["retired-model", "gemini-3.5-flash"]);
+  // The working model is kept for the next question
+  assert.equal(provider.model, "gemini-3.5-flash");
+});
+
+test("gemini: other errors name Gemini's status", async () => {
+  const client = {
+    models: {
+      generateContentStream: async () => {
+        const error = new Error("internal");
+        error.status = 500;
+        throw error;
+      },
+    },
+  };
+  const provider = createGeminiProvider({ client });
+  await assert.rejects(
+    provider.streamTurn({
+      system: "",
+      messages: [{ role: "user", text: "x" }],
+    }),
+    (error) =>
+      error.statusCode === 502 && /Gemini error 500/.test(error.message)
+  );
+});
+
+test("gemini: tools without inputs send no schema", () => {
+  const [{ functionDeclarations }] = toGeminiTools([
+    {
+      name: "view_cart",
+      description: "d",
+      parameters: { type: "object", properties: {} },
+    },
+    {
+      name: "search",
+      description: "d",
+      parameters: { type: "object", properties: { q: { type: "string" } } },
+    },
+  ]);
+  assert.equal(functionDeclarations[0].parametersJsonSchema, undefined);
+  assert.ok(functionDeclarations[1].parametersJsonSchema);
 });
