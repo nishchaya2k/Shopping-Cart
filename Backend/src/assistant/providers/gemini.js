@@ -4,10 +4,13 @@ import { ApiError } from "../../utils/ApiError.js";
 // Set GEMINI_MODEL to use another model. If the model isn't found (Google
 // retires old ones), the next one in FALLBACK_MODELS is tried and kept.
 const DEFAULT_MODEL = "gemini-3.5-flash";
+// Also used, in this order, when a model is busy (503) or out of free
+// quota (429) for one call.
 export const FALLBACK_MODELS = [
   "gemini-3.5-flash",
-  "gemini-flash-latest",
   "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-3.1-flash-lite",
 ];
 
 /* ---------- neutral messages -> Gemini contents ---------- */
@@ -113,6 +116,21 @@ export const toApiError = (error) => {
 
 /* ---------- provider ---------- */
 
+// Gemini is busy or failing: worth another go
+const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
+const RETRY_DELAY_MS = 1000;
+// Most calls to Gemini for one step of an answer, across retries and models
+const MAX_TRIES = 5;
+
+const sleep = (ms, signal) =>
+  new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+
 const isModelNotFound = (error) =>
   Number(error?.status) === 404 ||
   (Number(error?.status) === 400 &&
@@ -124,6 +142,7 @@ export const createGeminiProvider = ({
   apiKey = process.env.GEMINI_API_KEY,
   model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
   client,
+  retryDelayMs = RETRY_DELAY_MS,
 } = {}) => {
   if (!client && !apiKey) {
     throw new ApiError(
@@ -135,54 +154,86 @@ export const createGeminiProvider = ({
   // Models to try, in order. A model that isn't found is dropped for good.
   const models = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
 
-  // Starts the stream, moving on to the next model if one isn't found.
-  // Nothing has been sent to the buyer yet at this point.
-  const openStream = async (request) => {
-    for (;;) {
-      try {
-        return await ai.models.generateContentStream({
-          ...request,
-          model: models[0],
-        });
-      } catch (error) {
-        if (!isModelNotFound(error) || models.length === 1) throw error;
-        console.warn(
-          `Gemini model "${models[0]}" not found, trying "${models[1]}"`
-        );
-        models.shift();
+  // One call to one model. Collects the reply's parts and streams its text.
+  const attempt = async (modelName, request, onText, state) => {
+    const stream = await ai.models.generateContentStream({
+      ...request,
+      model: modelName,
+    });
+    for await (const chunk of stream) {
+      const chunkParts = chunk.candidates?.[0]?.content?.parts ?? [];
+      for (const part of chunkParts) {
+        state.parts.push(part);
+        if (part.text && !part.thought) {
+          state.text += part.text;
+          onText?.(part.text);
+        }
       }
     }
   };
 
   const streamTurn = async ({ system, messages, tools, signal, onText }) => {
-    const parts = [];
-    let text = "";
+    const request = {
+      contents: toGeminiContents(messages),
+      config: {
+        systemInstruction: system,
+        tools: toGeminiTools(tools),
+        // We run the tools ourselves, so we can check and cap them
+        automaticFunctionCalling: { disable: true },
+        abortSignal: signal,
+      },
+    };
 
-    try {
-      const stream = await openStream({
-        contents: toGeminiContents(messages),
-        config: {
-          systemInstruction: system,
-          tools: toGeminiTools(tools),
-          // We run the tools ourselves, so we can check and cap them
-          automaticFunctionCalling: { disable: true },
-          abortSignal: signal,
-        },
-      });
+    // Busy or failing models are retried once, then the next model is
+    // tried, for this call only. Never retried once text has reached the
+    // buyer, so an answer is never shown twice.
+    let state;
+    let index = 0;
+    let retried = false;
+    let tries = 0;
+    for (;;) {
+      state = { parts: [], text: "" };
+      const modelName = models[index];
+      tries += 1;
+      try {
+        await attempt(modelName, request, onText, state);
+        break;
+      } catch (error) {
+        if (error?.name === "AbortError" || signal?.aborted) throw error;
+        const nothingSent = state.text === "";
+        const status = Number(error?.status) || 0;
 
-      for await (const chunk of stream) {
-        const chunkParts = chunk.candidates?.[0]?.content?.parts ?? [];
-        for (const part of chunkParts) {
-          parts.push(part);
-          if (part.text && !part.thought) {
-            text += part.text;
-            onText?.(part.text);
-          }
+        if (isModelNotFound(error) && models.length > 1) {
+          console.warn(`Gemini model "${modelName}" not found, dropping it`);
+          models.splice(index, 1);
+          index = Math.min(index, models.length - 1);
+          retried = false;
+          tries -= 1;
+          continue;
         }
+
+        const canTryAgain =
+          nothingSent &&
+          RETRYABLE_STATUSES.includes(status) &&
+          tries < MAX_TRIES;
+        if (!canTryAgain) throw toApiError(error);
+
+        // 429 is a per-model quota, so waiting on the same model won't help
+        if (!retried && status !== 429) {
+          retried = true;
+          console.warn(`Gemini ${status} on "${modelName}", retrying`);
+          await sleep(retryDelayMs, signal);
+          continue;
+        }
+        if (index + 1 >= models.length) throw toApiError(error);
+        index += 1;
+        retried = false;
+        console.warn(
+          `Gemini ${status} on "${modelName}", trying "${models[index]}"`
+        );
       }
-    } catch (error) {
-      throw toApiError(error);
     }
+    const { parts, text } = state;
 
     const toolCalls = parts
       .filter((part) => part.functionCall)

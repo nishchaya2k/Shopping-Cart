@@ -76,7 +76,7 @@ It uses Google Gemini. Get a free API key from [Google AI Studio](https://aistud
 | Env var | Needed | Notes |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | Without it the assistant answers "isn't set up yet" and the rest of the app works as before |
-| `GEMINI_MODEL` | No | Default `gemini-3.5-flash`. If the model isn't found, the assistant tries `gemini-flash-latest`, then `gemini-2.5-flash` |
+| `GEMINI_MODEL` | No | Default `gemini-3.5-flash`. If it's busy (503, retried once first), out of free quota (429) or not found, the assistant tries `gemini-2.5-flash`, `gemini-flash-latest`, then `gemini-3.1-flash-lite` |
 | `ASSISTANT_PROVIDER` | No | Default `gemini`. To use another AI provider, add a file next to `Backend/src/assistant/providers/gemini.js` with the same `streamTurn` function and list it in `providers/index.js` |
 
 Limits are in `Backend/src/assistant/config.js`: at most 5 rounds of lookups per question, 8 questions a minute and 150 a day per buyer, one answer at a time. The per-buyer limits are counted in memory, so on Vercel each running instance counts separately. The free Gemini tier has its own, lower per-minute limit; when it's hit the assistant says it's busy and to try again in a minute. Other Gemini errors show their status code in the chat, and the full reason is in the server logs (on Vercel: the backend project's Logs tab, search for "Gemini request failed").
