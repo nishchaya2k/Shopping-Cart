@@ -131,6 +131,17 @@ const sleep = (ms, signal) =>
     });
   });
 
+// Shopping answers don't need long reasoning, and thinking is what makes a
+// reply slow to start. Gemini 2.5 turns it off with a budget of 0; newer
+// models take a level instead.
+export const thinkingConfigFor = (modelName) =>
+  /^gemini-2\.5/.test(modelName)
+    ? { thinkingBudget: 0 }
+    : { thinkingLevel: "MINIMAL" };
+
+const isThinkingRejected = (error) =>
+  Number(error?.status) === 400 && /thinking/i.test(error?.message ?? "");
+
 const isModelNotFound = (error) =>
   Number(error?.status) === 404 ||
   (Number(error?.status) === 400 &&
@@ -154,11 +165,20 @@ export const createGeminiProvider = ({
   // Models to try, in order. A model that isn't found is dropped for good.
   const models = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
 
+  // Models that refused our thinking setting: they get their default
+  const keepDefaultThinking = new Set();
+
   // One call to one model. Collects the reply's parts and streams its text.
   const attempt = async (modelName, request, onText, state) => {
     const stream = await ai.models.generateContentStream({
       ...request,
       model: modelName,
+      config: {
+        ...request.config,
+        ...(keepDefaultThinking.has(modelName)
+          ? {}
+          : { thinkingConfig: thinkingConfigFor(modelName) }),
+      },
     });
     for await (const chunk of stream) {
       const chunkParts = chunk.candidates?.[0]?.content?.parts ?? [];
@@ -202,6 +222,17 @@ export const createGeminiProvider = ({
         if (error?.name === "AbortError" || signal?.aborted) throw error;
         const nothingSent = state.text === "";
         const status = Number(error?.status) || 0;
+
+        if (
+          nothingSent &&
+          isThinkingRejected(error) &&
+          !keepDefaultThinking.has(modelName)
+        ) {
+          console.warn(`Gemini model "${modelName}" refused thinking setting`);
+          keepDefaultThinking.add(modelName);
+          tries -= 1;
+          continue;
+        }
 
         if (isModelNotFound(error) && models.length > 1) {
           console.warn(`Gemini model "${modelName}" not found, dropping it`);

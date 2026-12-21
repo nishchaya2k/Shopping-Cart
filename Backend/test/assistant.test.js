@@ -577,3 +577,66 @@ test("gemini: no retry once text has reached the buyer", async () => {
   );
   assert.equal(calls, 1);
 });
+
+test("gemini: asks for minimal thinking, per model family", async () => {
+  const configs = [];
+  const client = {
+    models: {
+      generateContentStream: async (req) => {
+        configs.push([req.model, req.config.thinkingConfig]);
+        if (req.model === "gemini-3.5-flash") {
+          const error = new Error("busy");
+          error.status = 503;
+          throw error;
+        }
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: "ok" }] } }] };
+        })();
+      },
+    },
+  };
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.deepEqual(configs.at(0), [
+    "gemini-3.5-flash",
+    { thinkingLevel: "MINIMAL" },
+  ]);
+  assert.deepEqual(configs.at(-1), ["gemini-2.5-flash", { thinkingBudget: 0 }]);
+});
+
+test("gemini: a model that refuses the thinking setting gets its default", async () => {
+  const configs = [];
+  const client = {
+    models: {
+      generateContentStream: async (req) => {
+        configs.push(req.config.thinkingConfig);
+        if (req.config.thinkingConfig) {
+          const error = new Error(
+            "thinking_level is not supported by this model"
+          );
+          error.status = 400;
+          throw error;
+        }
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: "ok" }] } }] };
+        })();
+      },
+    },
+  };
+  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
+  const reply = await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.equal(reply.text, "ok");
+  assert.deepEqual(configs, [{ thinkingLevel: "MINIMAL" }, undefined]);
+  // Remembered for the next call
+  await provider.streamTurn({
+    system: "",
+    messages: [{ role: "user", text: "x" }],
+  });
+  assert.equal(configs.length, 3);
+});
