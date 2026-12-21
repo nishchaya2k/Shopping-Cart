@@ -1,10 +1,14 @@
 import { GoogleGenAI } from "@google/genai";
 import { ApiError } from "../../utils/ApiError.js";
 
-// "gemini-flash-latest" always points at Google's current Flash model, so
-// the app keeps working when older models are retired. Set GEMINI_MODEL to
-// pin one, e.g. GEMINI_MODEL=gemini-3.5-flash
-const DEFAULT_MODEL = "gemini-flash-latest";
+// Set GEMINI_MODEL to use another model. If the model isn't found (Google
+// retires old ones), the next one in FALLBACK_MODELS is tried and kept.
+const DEFAULT_MODEL = "gemini-3.5-flash";
+export const FALLBACK_MODELS = [
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+];
 
 /* ---------- neutral messages -> Gemini contents ---------- */
 
@@ -55,7 +59,10 @@ export const toGeminiTools = (tools) =>
           functionDeclarations: tools.map((tool) => ({
             name: tool.name,
             description: tool.description,
-            parametersJsonSchema: tool.parameters,
+            // Tools without inputs send no schema at all
+            ...(Object.keys(tool.parameters?.properties ?? {}).length
+              ? { parametersJsonSchema: tool.parameters }
+              : {}),
           })),
         },
       ]
@@ -68,7 +75,11 @@ export const toApiError = (error) => {
   if (error?.name === "AbortError") return error;
 
   const status = Number(error?.status) || 0;
-  console.error("Gemini request failed:", status, error?.message);
+  // Shows in the server logs (Vercel: Logs tab) with Google's own reason
+  console.error(
+    `Gemini request failed (status ${status || "none"}):`,
+    error?.message || error
+  );
 
   if (status === 429) {
     return new ApiError(
@@ -76,23 +87,42 @@ export const toApiError = (error) => {
       "The assistant is busy right now. Please try again in a minute."
     );
   }
-  if (status === 400 || status === 401 || status === 403) {
+  if (status === 401 || status === 403) {
     return new ApiError(
       503,
-      "The assistant isn't set up correctly. Please try again later."
+      `The assistant's Gemini API key was refused (Gemini error ${status}). Check GEMINI_API_KEY.`
+    );
+  }
+  if (status === 400 && /api key/i.test(error?.message ?? "")) {
+    return new ApiError(
+      503,
+      "The assistant's Gemini API key isn't valid. Check GEMINI_API_KEY."
+    );
+  }
+  if (status === 404) {
+    return new ApiError(
+      503,
+      "The assistant's Gemini model wasn't found. Check GEMINI_MODEL."
     );
   }
   return new ApiError(
     502,
-    "The assistant couldn't answer right now. Please try again."
+    `The assistant couldn't answer right now (Gemini error ${status || "no response"}). Please try again.`
   );
 };
 
 /* ---------- provider ---------- */
 
+const isModelNotFound = (error) =>
+  Number(error?.status) === 404 ||
+  (Number(error?.status) === 400 &&
+    /model.*(not found|not supported|does not exist)/i.test(
+      error?.message ?? ""
+    ));
+
 export const createGeminiProvider = ({
   apiKey = process.env.GEMINI_API_KEY,
-  model = process.env.GEMINI_MODEL || DEFAULT_MODEL,
+  model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
   client,
 } = {}) => {
   if (!client && !apiKey) {
@@ -101,15 +131,35 @@ export const createGeminiProvider = ({
       "The shopping assistant isn't set up yet (GEMINI_API_KEY is missing)."
     );
   }
-  const ai = client ?? new GoogleGenAI({ apiKey });
+  const ai = client ?? new GoogleGenAI({ apiKey: apiKey?.trim() });
+  // Models to try, in order. A model that isn't found is dropped for good.
+  const models = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
+
+  // Starts the stream, moving on to the next model if one isn't found.
+  // Nothing has been sent to the buyer yet at this point.
+  const openStream = async (request) => {
+    for (;;) {
+      try {
+        return await ai.models.generateContentStream({
+          ...request,
+          model: models[0],
+        });
+      } catch (error) {
+        if (!isModelNotFound(error) || models.length === 1) throw error;
+        console.warn(
+          `Gemini model "${models[0]}" not found, trying "${models[1]}"`
+        );
+        models.shift();
+      }
+    }
+  };
 
   const streamTurn = async ({ system, messages, tools, signal, onText }) => {
     const parts = [];
     let text = "";
 
     try {
-      const stream = await ai.models.generateContentStream({
-        model,
+      const stream = await openStream({
         contents: toGeminiContents(messages),
         config: {
           systemInstruction: system,
@@ -146,5 +196,11 @@ export const createGeminiProvider = ({
     return { text, toolCalls, raw: parts };
   };
 
-  return { name: "gemini", model, streamTurn };
+  return {
+    name: "gemini",
+    get model() {
+      return models[0];
+    },
+    streamTurn,
+  };
 };
