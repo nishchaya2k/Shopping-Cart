@@ -18,6 +18,8 @@ root.render(
         <Toaster
           position="bottom-right"
           gutter={10}
+          // Leave room for the assistant button in the corner
+          containerStyle={{ bottom: 88 }}
           toastOptions={{
             duration: 2200,
             style: {

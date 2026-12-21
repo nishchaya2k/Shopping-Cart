@@ -15,3 +15,9 @@ export const formatOrderDate = (iso) =>
 
 // Short, readable order number from the long database id
 export const shortOrderId = (id = "") => `#${id.slice(-8).toUpperCase()}`;
+
+// Button text for moving a seller's items to the next status
+export const NEXT_STATUS_ACTION = {
+  shipped: "Mark as shipped",
+  delivered: "Mark as delivered",
+};

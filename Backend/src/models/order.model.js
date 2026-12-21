@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { ORDER_STATUSES } from "../constants.js";
 
 // A copy of the product at the time of purchase, so the order stays the
 // same even if the product's price or title changes later.
@@ -9,6 +10,11 @@ const orderItemSchema = new Schema(
     image: { type: String },
     price: { type: Number, required: true },
     quantity: { type: Number, required: true, min: 1 },
+    // Each item ships on its own, because one order can hold products from
+    // different sellers. The seller of the product moves it along.
+    status: { type: String, enum: ORDER_STATUSES, default: "placed" },
+    shippedAt: { type: Date },
+    deliveredAt: { type: Date },
   },
   { _id: false }
 );
@@ -54,14 +60,18 @@ const orderSchema = new Schema(
       enum: ["cash_on_delivery"],
       default: "cash_on_delivery",
     },
+    // Overall status, worked out from the items (see orderStatusFromItems)
     status: {
       type: String,
-      enum: ["placed", "shipped", "delivered", "cancelled"],
+      enum: ORDER_STATUSES,
       default: "placed",
     },
   },
   {
     timestamps: true,
+    // Two sellers updating the same order at once: the second save fails
+    // instead of silently undoing the first one's change
+    optimisticConcurrency: true,
     toJSON: {
       virtuals: true,
       versionKey: false,
@@ -72,5 +82,8 @@ const orderSchema = new Schema(
     },
   }
 );
+
+// Seller order lists look orders up by the products in them
+orderSchema.index({ "items.product": 1, createdAt: -1 });
 
 export const Order = mongoose.model("Order", orderSchema);

@@ -9,6 +9,11 @@ import {
   getMyProducts,
   updateProduct,
 } from "../controllers/sellerProduct.controller.js";
+import {
+  getSellerOrderById,
+  getSellerOrders,
+  updateSellerOrderStatus,
+} from "../controllers/sellerOrder.controller.js";
 import { requireRole, verifyJWT } from "../middlewares/auth.middleware.js";
 import { uploadImage } from "../middlewares/multer.middleware.js";
 
@@ -31,5 +36,11 @@ router
   .route("/products/:productId")
   .patch(sellerOnly, uploadImage, updateProduct)
   .delete(sellerOnly, deleteProduct);
+
+router.route("/orders").get(sellerOnly, getSellerOrders);
+router
+  .route("/orders/:orderId")
+  .get(sellerOnly, getSellerOrderById)
+  .patch(sellerOnly, updateSellerOrderStatus);
 
 export default router;

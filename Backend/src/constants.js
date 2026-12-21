@@ -34,3 +34,8 @@ export const MAX_SUGGESTION_LIMIT = 12;
 
 // Seller product images
 export const MAX_IMAGE_SIZE_MB = 2;
+
+// Order and order item statuses. An item moves one step at a time along
+// ORDER_STATUS_FLOW; "cancelled" is outside the flow.
+export const ORDER_STATUSES = ["placed", "shipped", "delivered", "cancelled"];
+export const ORDER_STATUS_FLOW = ["placed", "shipped", "delivered"];

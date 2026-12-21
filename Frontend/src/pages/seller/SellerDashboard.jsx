@@ -9,23 +9,31 @@ import Skeleton from "../../components/ui/Skeleton";
 import Button from "../../components/ui/Button";
 import StatTile from "../../components/Seller/StatTile";
 import SellerProductRow from "../../components/Seller/SellerProductRow";
+import SellerOrderCard from "../../components/Seller/SellerOrderCard";
 import useRequireSeller from "../../hooks/useRequireSeller";
 import useRequest from "../../hooks/useRequest";
 import {
   deleteProduct,
   getMyProducts,
   getSellerDashboard,
+  getSellerOrders,
 } from "../../utils/sellerApi";
 import { formatCurrency } from "../../utils/format";
 
+// Orders waiting to ship shown on the dashboard (the rest are on /seller/orders)
+const DASHBOARD_ORDER_COUNT = 3;
+
 /**
- * Seller home: shop details, totals, and the seller's products.
- * Orders and sales come in a later phase.
+ * Seller home: shop details, totals, orders waiting to ship,
+ * and the seller's products.
  */
 const SellerDashboard = () => {
   const { seller } = useRequireSeller();
   const dashboard = useRequest(seller ? getSellerDashboard : null, [seller]);
   const products = useRequest(seller ? getMyProducts : null, [seller]);
+  const toShip = useRequest(seller ? () => getSellerOrders("placed") : null, [
+    seller,
+  ]);
   const shop = dashboard.data?.shop;
 
   const onDelete = async (product) => {
@@ -44,6 +52,11 @@ const SellerDashboard = () => {
     } catch (err) {
       toast.error(err.message);
     }
+  };
+
+  const onOrderUpdated = () => {
+    toShip.reload();
+    dashboard.reload();
   };
 
   const addButton = (
@@ -80,15 +93,73 @@ const SellerDashboard = () => {
             description={dashboard.error}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatTile label="Products" value={dashboard.data.products} />
-            <StatTile label="Orders" value={dashboard.data.orders} />
+            <StatTile
+              label="Orders"
+              value={dashboard.data.orders}
+              to="/seller/orders"
+            />
+            <StatTile
+              label="To ship"
+              value={dashboard.data.toShip}
+              to="/seller/orders?status=placed"
+            />
             <StatTile
               label="Sales"
               value={formatCurrency(dashboard.data.sales)}
             />
           </div>
         )}
+
+        <section aria-labelledby="to-ship" className="mt-10">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2
+              id="to-ship"
+              className="text-lg font-bold tracking-tight text-ink-900"
+            >
+              Orders to ship
+            </h2>
+            <Link
+              to="/seller/orders"
+              className="text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
+            >
+              All orders
+            </Link>
+          </div>
+
+          {toShip.loading ? (
+            <Skeleton className="h-36 w-full" rounded="rounded-2xl" />
+          ) : toShip.error ? (
+            <EmptyState
+              title="Couldn't load your orders"
+              description={toShip.error}
+            />
+          ) : toShip.data.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-ink-200 bg-white px-5 py-6 text-sm text-ink-500">
+              Nothing waiting to ship. New orders for your products show up
+              here.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {toShip.data.slice(0, DASHBOARD_ORDER_COUNT).map((order) => (
+                <SellerOrderCard
+                  key={order.id}
+                  order={order}
+                  onUpdated={onOrderUpdated}
+                />
+              ))}
+              {toShip.data.length > DASHBOARD_ORDER_COUNT && (
+                <Link
+                  to="/seller/orders?status=placed"
+                  className="text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline"
+                >
+                  See all {toShip.data.length} orders to ship
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
 
         <section aria-labelledby="my-products" className="mt-10">
           <div className="mb-4 flex items-center justify-between gap-4">
