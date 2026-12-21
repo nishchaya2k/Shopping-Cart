@@ -2,6 +2,7 @@ import { Product } from "../models/product.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { getSellerOrderStats } from "./sellerOrder.controller.js";
 
 const PHONE_REGEX = /^\+?[0-9\s-]{7,15}$/;
 
@@ -48,20 +49,21 @@ const registerSeller = asyncHandler(async (req, res) => {
 
 /**
  * GET /api/v1/seller/dashboard  (sellers only)
- * Orders and sales come in a later phase.
+ * Shop details, product count, and order stats: orders with the seller's
+ * products, how many still have items to ship, and sales from their items.
  */
 const getSellerDashboard = asyncHandler(async (req, res) => {
-  const products = await Product.countDocuments({
-    seller: req.user._id,
-    isActive: true,
-  });
+  const [products, orderStats] = await Promise.all([
+    Product.countDocuments({ seller: req.user._id, isActive: true }),
+    getSellerOrderStats(req.user._id),
+  ]);
 
   return res
     .status(200)
     .json(
       new ApiResponse(
         200,
-        { shop: req.user.shop, products, orders: 0, sales: 0 },
+        { shop: req.user.shop, products, ...orderStats },
         "Seller dashboard fetched"
       )
     );
