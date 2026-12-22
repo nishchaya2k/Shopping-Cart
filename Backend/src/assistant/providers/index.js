@@ -1,6 +1,6 @@
 import { ApiError } from "../../utils/ApiError.js";
 import { ASSISTANT_PROVIDER } from "../config.js";
-import { createGeminiProvider } from "./gemini.js";
+import { createGeminiProvider } from "./gemini/index.js";
 
 /**
  * Every provider has the same shape, so the assistant doesn't care which

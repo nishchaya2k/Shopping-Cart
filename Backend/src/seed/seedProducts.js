@@ -7,7 +7,7 @@
  * WARNING: this deletes every existing product before inserting.
  *
  * FakeStore has no stock, discount or "new" data, so those are filled in with
- * the same rules the frontend used to fake them (Frontend/src/utils/productMeta.js),
+ * the same rules as the frontend's fallback data (see Frontend/src/services/fakeStoreFallback.js),
  * which keeps the UI looking the same.
  */
 import fs from "node:fs/promises";
@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import connectDB from "../db/index.js";
 import { Product } from "../models/product.model.js";
+import { slugify } from "../utils/slugify.js";
 
 const DATA_FILE = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -23,13 +24,6 @@ const DATA_FILE = path.join(
 );
 const SOURCE_URL = "https://fakestoreapi.com/products";
 const DISCOUNT_BUCKETS = [0, 0, 0, 10, 15, 20, 25, 30];
-
-const slugify = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
 
 const stockFor = (id) => {
   const bucket = id % 10;

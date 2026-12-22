@@ -1,6 +1,6 @@
 import { MAX_TOOL_CALLS_PER_STEP, MAX_TOOL_STEPS } from "./config.js";
 import { buildSystemPrompt } from "./prompt.js";
-import { runTool, toolDefinitions } from "./tools.js";
+import { runTool, toolDefinitions } from "./tools/index.js";
 
 /**
  * Answers the buyer's latest message. Runs the model, then any tools it asks

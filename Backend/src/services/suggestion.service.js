@@ -11,9 +11,12 @@
  *
  * The first rule that matched becomes the reason shown to the shopper.
  */
+import mongoose from "mongoose";
 import { CATEGORY_PAIRS } from "../constants.js";
+import { Order } from "../models/order.model.js";
+import { Product } from "../models/product.model.js";
 
-export const scoreProduct = (
+const scoreProduct = (
   product,
   { cartCategories, averagePrice, boughtWith }
 ) => {
@@ -56,12 +59,7 @@ export const scoreProduct = (
 };
 
 /** Best `limit` products for a cart, each with the reason it was picked. */
-export const pickSuggestions = (
-  candidates,
-  cartProducts,
-  boughtWith,
-  limit
-) => {
+const pickSuggestions = (candidates, cartProducts, boughtWith, limit) => {
   const cartCategories = [...new Set(cartProducts.map((p) => p.category))];
   const averagePrice =
     cartProducts.reduce((sum, p) => sum + p.price, 0) / cartProducts.length;
@@ -74,4 +72,38 @@ export const pickSuggestions = (
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ product, reason }) => ({ ...product.toJSON(), reason }));
+};
+
+/**
+ * How often each other product was ordered together with the cart products.
+ * Returns a Map: productId -> number of orders.
+ */
+const countBoughtWith = async (cartIds) => {
+  const rows = await Order.aggregate([
+    {
+      $match: {
+        "items.product": { $in: cartIds },
+        status: { $ne: "cancelled" },
+      },
+    },
+    { $unwind: "$items" },
+    { $match: { "items.product": { $nin: cartIds } } },
+    { $group: { _id: "$items.product", orders: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((row) => [String(row._id), row.orders]));
+};
+
+/** Up to `limit` products that go well with the products in `productIds`. */
+export const suggestForCart = async (productIds, limit) => {
+  // aggregate() doesn't turn strings into ObjectIds like find() does
+  const cartIds = productIds.map((id) => new mongoose.Types.ObjectId(id));
+  const [cartProducts, candidates, boughtWith] = await Promise.all([
+    Product.find({ _id: { $in: cartIds } }),
+    // Anything not already in the cart that can be bought right now
+    Product.find({ _id: { $nin: cartIds }, isActive: true, stock: { $gt: 0 } }),
+    countBoughtWith(cartIds),
+  ]);
+
+  if (!cartProducts.length) return [];
+  return pickSuggestions(candidates, cartProducts, boughtWith, limit);
 };

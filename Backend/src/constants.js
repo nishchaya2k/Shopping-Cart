@@ -14,6 +14,10 @@ export const PRODUCT_SORT_OPTIONS = {
 
 export const DEFAULT_PAGE_LIMIT = 20;
 export const MAX_PAGE_LIMIT = 100;
+export const DEFAULT_RELATED_LIMIT = 8;
+export const MAX_RELATED_LIMIT = 20;
+// Most orders returned by the buyer's and the seller's order lists
+export const MAX_ORDERS_PER_LIST = 50;
 
 // Cart pricing (same numbers the Cart page showed before)
 export const FREE_SHIPPING_THRESHOLD = 50;

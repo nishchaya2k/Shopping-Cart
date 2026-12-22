@@ -1,5 +1,5 @@
 import { Product } from "../models/product.model.js";
-import { ApiError } from "./ApiError.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /**
  * Takes items out of stock: [{ product, quantity }].
