@@ -1,6 +1,6 @@
 import express from "express";
 import cookieParser from "cookie-parser";
-import cors from "cors";
+import { createOriginGuards } from "./middlewares/cors.middleware.js";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
 import connectDB from "./db/index.js";
 import { ApiError } from "./utils/ApiError.js";
@@ -15,20 +15,11 @@ import assistantRouter from "./routes/assistant.routes.js";
 
 const app = express();
 
-// CROSS_ORIGIN can be "*" (allow any origin) or a comma-separated list of URLs.
-// Browsers reject a literal "*" when credentials (cookies) are sent, so for "*"
-// we reflect the request's origin instead.
-const crossOrigin = process.env.CROSS_ORIGIN || "*";
-
-app.use(
-  cors({
-    origin:
-      crossOrigin === "*"
-        ? true
-        : crossOrigin.split(",").map((url) => url.trim()),
-    credentials: true,
-  })
+const { allowOrigins, ignoreForeignCookies } = createOriginGuards(
+  process.env.CROSS_ORIGIN || "*"
 );
+
+app.use(allowOrigins);
 
 // The assistant gets the chat history with each question, so it can send a
 // bit more. (Once parsed here, the general parser below skips the body.)
@@ -36,6 +27,7 @@ app.use("/api/v1/assistant", express.json({ limit: "64kb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(cookieParser());
+app.use(ignoreForeignCookies);
 
 app.use("/api/v1/healthcheck", healthcheckRouter);
 
