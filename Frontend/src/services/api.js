@@ -1,11 +1,8 @@
 import axios from "axios";
 import { fetchFromFakeStore } from "./fakeStoreFallback";
 import { getAccessToken } from "./authToken";
-
-const API_URL = process.env.REACT_APP_API_URL;
-
-// Set REACT_APP_API_URL in Frontend/.env (local) or in Vercel's env settings
-export const BASE_URL = API_URL || "http://localhost:8000/api/v1";
+import { refreshSession, SESSION_EXPIRED } from "./session";
+import { API_URL, BASE_URL } from "../config/api";
 
 // A production build with no backend URL configured goes straight to the
 // fake store, instead of trying localhost on every visitor's machine.
@@ -23,6 +20,27 @@ api.interceptors.request.use((config) => {
   const token = getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
+});
+
+// A 401 here means a wrong password, not an expired session
+const NO_REFRESH = ["/users/login", "/users/register"];
+
+// Access token expired mid-visit: get a new one and send the request again
+api.interceptors.response.use(undefined, async (err) => {
+  const { config, response } = err;
+  const token = config?.headers?.Authorization?.replace("Bearer ", "");
+  if (
+    response?.status !== 401 ||
+    !token ||
+    config.retried ||
+    NO_REFRESH.includes(config.url)
+  ) {
+    throw err;
+  }
+
+  if (await refreshSession(token)) return api({ ...config, retried: true });
+  if (!getAccessToken()) response.data = { message: SESSION_EXPIRED };
+  throw err;
 });
 
 const cleanParams = (params) =>

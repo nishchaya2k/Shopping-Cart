@@ -50,10 +50,11 @@ const WishlistSummary = () => (
   </Card>
 );
 
-const countText = (loading, count) => {
+const countText = (loading, count, missing) => {
   if (loading) return "Loading saved items…";
-  if (count === 0) return "No saved items yet.";
-  return `${formatCount(count, "saved item")}.`;
+  const hidden = missing > 0 ? ` ${missing} can't be shown right now.` : "";
+  if (count === 0) return hidden.trim() || "No saved items yet.";
+  return `${formatCount(count, "saved item")}.${hidden}`;
 };
 
 /**
@@ -62,7 +63,7 @@ const countText = (loading, count) => {
  */
 const Wishlist = () => {
   const { ids, clear } = useWishlist();
-  const { data, loading } = useFetch(ids.length ? "products" : null, {
+  const { data, loading, error } = useFetch(ids.length ? "products" : null, {
     ids: ids.join(","),
     limit: 100,
   });
@@ -73,15 +74,18 @@ const Wishlist = () => {
     return ids.map((id) => byId.get(id)).filter(Boolean);
   }, [data, ids]);
   const count = products.length;
+  const missing = ids.length - count; // e.g. no longer sold
 
   return (
     <PageLayout>
       <header className="mb-8 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <PageTitle>Wishlist</PageTitle>
-          <p className="text-sm text-ink-500">{countText(loading, count)}</p>
+          <p className="text-sm text-ink-500">
+            {countText(loading, count, missing)}
+          </p>
         </div>
-        {count > 0 && (
+        {ids.length > 0 && !loading && (
           <Button variant="ghost" size="sm" onClick={clear}>
             Clear wishlist
           </Button>
@@ -99,6 +103,8 @@ const Wishlist = () => {
           </ProductLineList>
           <WishlistSummary />
         </div>
+      ) : error ? (
+        <EmptyState title="Couldn't load your wishlist" description={error} />
       ) : (
         <EmptyState
           title="Your wishlist is empty"

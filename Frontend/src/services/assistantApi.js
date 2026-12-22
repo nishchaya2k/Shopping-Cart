@@ -1,5 +1,19 @@
-import { BASE_URL } from "./api";
 import { getAccessToken } from "./authToken";
+import { refreshSession, SESSION_EXPIRED } from "./session";
+import { BASE_URL } from "../config/api";
+
+const postChat = (token, messages, signal) =>
+  fetch(`${BASE_URL}/assistant/chat`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ messages }),
+    signal,
+  });
 
 /**
  * Sends the chat to POST /assistant/chat and reads the streamed answer
@@ -13,17 +27,10 @@ export const streamAssistant = async ({ messages, signal, onEvent }) => {
   const token = getAccessToken();
   let response;
   try {
-    response = await fetch(`${BASE_URL}/assistant/chat`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ messages }),
-      signal,
-    });
+    response = await postChat(token, messages, signal);
+    if (response.status === 401 && token && (await refreshSession(token))) {
+      response = await postChat(getAccessToken(), messages, signal);
+    }
   } catch (err) {
     if (err.name === "AbortError") throw err;
     throw new Error("Can't reach the assistant. Please try again later.");
@@ -33,7 +40,7 @@ export const streamAssistant = async ({ messages, signal, onEvent }) => {
     const body = await response.json().catch(() => null);
     const error = new Error(
       response.status === 401
-        ? "Your session has expired. Please sign in again."
+        ? SESSION_EXPIRED
         : body?.message || "The assistant couldn't answer. Please try again.",
     );
     error.status = response.status;

@@ -1,10 +1,12 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { toast } from "react-hot-toast";
 import * as authApi from "../../services/authApi";
 import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
 } from "../../services/authToken";
+import { SESSION_EXPIRED } from "../../services/session";
 import { fetchCart, mergeGuestCart, resetCart } from "./CartSlice";
 
 // After sign in / sign up: remember the user, then move the guest cart
@@ -16,21 +18,14 @@ const finishSignIn = async (user, accessToken, dispatch) => {
   return user;
 };
 
-// On app start: if we have a token, load the user. If the token has expired,
-// try the refresh token once. Any failure just means "not signed in".
+// On app start: if we have a token, load the user. Any failure just means
+// "not signed in". (An expired token is renewed on the way, see api.js.)
 const getSavedUser = async () => {
   if (!getAccessToken()) return null;
   try {
     return await authApi.getCurrentUser();
   } catch {
-    try {
-      const { user, accessToken } = await authApi.refreshToken();
-      setAccessToken(accessToken);
-      return user;
-    } catch {
-      clearAccessToken();
-      return null;
-    }
+    return null;
   }
 };
 
@@ -82,6 +77,14 @@ export const logout = createAsyncThunk(
   },
 );
 
+/** The session ended by itself: sign out here and say why. */
+export const endSession = () => (dispatch, getState) => {
+  if (!getState().auth.user) return;
+  dispatch(resetCart());
+  dispatch(AuthSlice.actions.signedOut());
+  toast.error(SESSION_EXPIRED, { id: SESSION_EXPIRED });
+};
+
 const AuthSlice = createSlice({
   name: "auth",
   initialState: {
@@ -92,6 +95,9 @@ const AuthSlice = createSlice({
   reducers: {
     signedIn: (state, action) => {
       state.user = action.payload;
+    },
+    signedOut: (state) => {
+      state.user = null;
     },
   },
   extraReducers: (builder) => {

@@ -18,7 +18,8 @@ const useCart = () => {
   const run = async (thunk) => {
     const result = await dispatch(thunk);
     if (result.error) {
-      toast.error(result.payload || "Couldn't update your cart");
+      const message = result.payload || "Couldn't update your cart";
+      toast.error(message, { id: message }); // never show the same one twice
       return false;
     }
     return true;
