@@ -1,4 +1,5 @@
 import React from "react";
+import Card from "../ui/Card";
 import { formatCurrency } from "../../utils/format";
 import { FREE_SHIPPING_THRESHOLD, TAX_RATE } from "../../utils/cartTotals";
 import { cn } from "../../utils/cn";
@@ -21,13 +22,7 @@ const OrderSummary = ({
   children,
   className,
 }) => (
-  <aside
-    aria-label={title}
-    className={cn(
-      "h-fit rounded-2xl border border-ink-200/80 bg-white p-6 shadow-card",
-      className,
-    )}
-  >
+  <Card as="aside" aria-label={title} className={cn("h-fit p-6", className)}>
     <h2 className="text-base font-semibold tracking-tight text-ink-900">
       {title}
     </h2>
@@ -60,7 +55,7 @@ const OrderSummary = ({
       </span>
     </div>
     {children}
-  </aside>
+  </Card>
 );
 
 export default OrderSummary;

@@ -17,7 +17,12 @@ const FilterSection = ({
   const [open, setOpen] = useState(defaultOpen);
   const contentId = `${id}-content`;
   return (
-    <section className={cn("border-b border-ink-100 py-3.5 last:border-b-0", className)}>
+    <section
+      className={cn(
+        "border-b border-ink-100 py-3.5 last:border-b-0",
+        className,
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"

@@ -1,14 +1,15 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { FiX } from "react-icons/fi";
 import FilterSidebar from "./FilterSidebar";
 import IconButton from "../ui/IconButton";
 import Button from "../ui/Button";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import { cn } from "../../utils/cn";
 
 /**
  * Slide-in (right edge) drawer that hosts the FilterSidebar on small viewports.
- * Locks body scroll while open and traps focus to the drawer.
+ * Locks body scroll while open.
  */
 const MobileFilterDrawer = ({
   open,
@@ -21,14 +22,7 @@ const MobileFilterDrawer = ({
 }) => {
   useBodyScrollLock(open);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   return (
     <div
@@ -88,7 +82,13 @@ const MobileFilterDrawer = ({
           >
             Reset
           </Button>
-          <Button variant="brand" size="md" fullWidth onClick={onClose} className="h-11 min-h-[44px]">
+          <Button
+            variant="brand"
+            size="md"
+            fullWidth
+            onClick={onClose}
+            className="h-11 min-h-[44px]"
+          >
             View {visibleCount} results
           </Button>
         </div>

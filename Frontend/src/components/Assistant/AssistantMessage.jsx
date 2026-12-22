@@ -6,7 +6,6 @@ import AssistantProductCard from "./AssistantProductCard";
 import AssistantCartCard from "./AssistantCartCard";
 import AssistantOrderCard from "./AssistantOrderCard";
 import AddToCartProposal from "./AddToCartProposal";
-import { cn } from "../../utils/cn";
 
 const PRODUCTS_SHOWN_AT_FIRST = 4;
 
@@ -85,11 +84,7 @@ const AssistantMessage = ({ message, onOpen, onResolveDisplay }) => {
   return (
     <div className="flex flex-col gap-2">
       {(text || (pending && !displays.length)) && (
-        <div
-          className={cn(
-            "max-w-[92%] rounded-2xl rounded-bl-md bg-ink-100 px-3.5 py-2 text-[13px] leading-relaxed text-ink-800",
-          )}
-        >
+        <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-ink-100 px-3.5 py-2 text-[13px] leading-relaxed text-ink-800">
           {text ? <FormattedText text={text} /> : <TypingDots />}
         </div>
       )}

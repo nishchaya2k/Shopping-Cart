@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import * as cartApi from "../../utils/cartApi";
-import { clearGuestCart, loadGuestCart } from "../../utils/cartStorage";
+import * as cartApi from "../../services/cartApi";
+import { clearGuestCart, loadGuestCart } from "../../services/cartStorage";
 import { quantityError } from "../../utils/cartLimits";
 
 /**

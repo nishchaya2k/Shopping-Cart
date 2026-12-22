@@ -3,58 +3,59 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { FiArrowRight, FiShoppingBag } from "react-icons/fi";
 
-import Navbar from "../components/Header/Navbar";
-import CartItem from "../components/Body/CartItem";
-import Button from "../components/ui/Button";
-import EmptyState from "../components/Body/EmptyState";
-import OrderSummary from "../components/Checkout/OrderSummary";
+import CartItem from "../components/Cart/CartItem";
 import CartSuggestions from "../components/Cart/CartSuggestions";
-import { formatCurrency } from "../utils/format";
+import OrderSummary from "../components/Checkout/OrderSummary";
+import PageLayout from "../components/Layout/PageLayout";
+import ProductLineList from "../components/Product/ProductLineList";
+import Button from "../components/ui/Button";
+import EmptyState from "../components/ui/EmptyState";
+import PageTitle from "../components/ui/PageTitle";
 import useCart from "../hooks/useCart";
 import { calculateTotals, FREE_SHIPPING_THRESHOLD } from "../utils/cartTotals";
+import { formatCount, formatCurrency } from "../utils/format";
 
 const Cart = () => {
-  const { items: cart } = useCart();
-
+  const { items } = useCart();
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
-  // Checkout page sends guests to Sign in and back
-  const totals = useMemo(() => calculateTotals(cart), [cart]);
+  const totals = useMemo(() => calculateTotals(items), [items]);
+  const isEmpty = items.length === 0;
 
   return (
-    <>
-      <Navbar />
-      <main className="container-page py-8 lg:py-12">
-        <header className="mb-8 flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
-            Your cart
-          </h1>
-          <p className="text-sm text-ink-500">
-            {totals.itemCount === 0
-              ? "Your cart is empty."
-              : `${totals.itemCount} item${totals.itemCount === 1 ? "" : "s"} ready for checkout.`}
-          </p>
-        </header>
+    <PageLayout>
+      <header className="mb-8 flex flex-col gap-1">
+        <PageTitle>Your cart</PageTitle>
+        <p className="text-sm text-ink-500">
+          {isEmpty
+            ? "Your cart is empty."
+            : `${formatCount(totals.itemCount, "item")} ready for checkout.`}
+        </p>
+      </header>
 
-        {cart.length > 0 ? (
+      {isEmpty ? (
+        <EmptyState
+          title="Your cart is empty"
+          description="Looks like you haven't added anything yet. Explore our latest collection to get started."
+          icon={<FiShoppingBag className="h-5 w-5" />}
+        >
+          <Link to="/">
+            <Button variant="brand" size="md">
+              Continue shopping
+            </Button>
+          </Link>
+        </EmptyState>
+      ) : (
+        <>
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <section
-              aria-label="Cart items"
-              className="rounded-2xl border border-ink-200/80 bg-white shadow-card lg:col-span-2"
-            >
-              <ul className="divide-y divide-ink-200/70">
-                {cart.map((cartItem) => (
-                  <li key={cartItem.item.id} className="px-5 py-5 sm:px-6">
-                    <CartItem
-                      post={cartItem.item}
-                      quantity={cartItem.quantity}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ProductLineList label="Cart items" className="lg:col-span-2">
+              {items.map(({ item, quantity }) => (
+                <CartItem key={item.id} product={item} quantity={quantity} />
+              ))}
+            </ProductLineList>
 
             <OrderSummary totals={totals} className="lg:sticky lg:top-24">
+              {/* The Checkout page sends guests to Sign in and back */}
               <Button
                 variant="brand"
                 size="lg"
@@ -71,23 +72,11 @@ const Cart = () => {
               </p>
             </OrderSummary>
           </div>
-        ) : (
-          <EmptyState
-            title="Your cart is empty"
-            description="Looks like you haven't added anything yet. Explore our latest collection to get started."
-            icon={<FiShoppingBag className="h-5 w-5" />}
-          >
-            <Link to="/">
-              <Button variant="brand" size="md">
-                Continue shopping
-              </Button>
-            </Link>
-          </EmptyState>
-        )}
 
-        {cart.length > 0 && <CartSuggestions cartItems={cart} />}
-      </main>
-    </>
+          <CartSuggestions cartItems={items} />
+        </>
+      )}
+    </PageLayout>
   );
 };
 

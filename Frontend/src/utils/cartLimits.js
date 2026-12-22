@@ -1,4 +1,4 @@
-// Same rules as the backend (Backend/src/controllers/cart.controller.js),
+// Same rules as the backend (Backend/src/services/cart.service.js),
 // so guests get the same messages as signed-in users.
 export const MAX_QUANTITY_PER_ITEM = 10;
 

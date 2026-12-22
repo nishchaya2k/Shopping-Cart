@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { streamAssistant } from "../utils/assistantApi";
+import { streamAssistant } from "../services/assistantApi";
 
 const GREETING = {
   id: "greeting",
@@ -8,8 +8,11 @@ const GREETING = {
   displays: [],
 };
 
+let nextId = 1;
+const newId = () => `m${nextId++}`;
+
 // What a tool is doing, shown while the answer is on its way
-export const TOOL_LABELS = {
+const TOOL_LABELS = {
   search_products: "Searching products",
   list_categories: "Looking at categories",
   get_products: "Checking product details",
@@ -18,22 +21,45 @@ export const TOOL_LABELS = {
   list_my_orders: "Checking your orders",
 };
 
-let nextId = 1;
-const newId = () => `m${nextId++}`;
+// How each streamed event changes the reply: (reply, data) -> new fields
+const EVENT_CHANGES = {
+  text: (reply, { delta }) => ({ text: reply.text + delta, status: null }),
+  tool: (reply, { name }) => ({ status: TOOL_LABELS[name] ?? "Working" }),
+  display: (reply, card) => ({
+    displays: [...reply.displays, { ...card, key: newId() }],
+  }),
+  error: (reply, { message }) => ({ error: message }),
+};
+
+const newReply = () => ({
+  id: newId(),
+  role: "assistant",
+  text: "",
+  displays: [],
+  status: "Thinking",
+  pending: true,
+});
+
+const isEmptyReply = (reply) =>
+  !reply.text && !reply.error && !reply.displays.length;
+
+// The products on one card
+const productsOf = (display) => {
+  switch (display.type) {
+    case "products":
+      return display.products;
+    case "proposal":
+      return [display.product];
+    case "cart":
+      return display.cart.items.map((item) => item.product);
+    default:
+      return [];
+  }
+};
 
 // Products a reply showed, so the next question can refer to them
 const productsShown = (message) =>
-  message.displays
-    .flatMap((d) =>
-      d.type === "products"
-        ? d.products
-        : d.type === "proposal"
-          ? [d.product]
-          : d.type === "cart"
-            ? d.cart.items.map((i) => i.product)
-            : [],
-    )
-    .map((p) => ({ id: p.id, title: p.title }));
+  message.displays.flatMap(productsOf).map(({ id, title }) => ({ id, title }));
 
 // What the server gets: user and assistant text, plus products shown
 const toHistory = (messages) =>
@@ -82,14 +108,7 @@ const useAssistantChat = (userId) => {
     if (!question || busy) return;
 
     const userMessage = { id: newId(), role: "user", text: question };
-    const reply = {
-      id: newId(),
-      role: "assistant",
-      text: "",
-      displays: [],
-      status: "Thinking",
-      pending: true,
-    };
+    const reply = newReply();
     const history = toHistory([...messages, userMessage]);
     setMessages((list) => [...list, userMessage, reply]);
     setBusy(true);
@@ -102,22 +121,8 @@ const useAssistantChat = (userId) => {
         messages: history,
         signal: controller.signal,
         onEvent: (event, data) => {
-          if (event === "text") {
-            updateMessage(reply.id, (m) => ({
-              text: m.text + data.delta,
-              status: null,
-            }));
-          } else if (event === "tool") {
-            updateMessage(reply.id, () => ({
-              status: TOOL_LABELS[data.name] ?? "Working",
-            }));
-          } else if (event === "display") {
-            updateMessage(reply.id, (m) => ({
-              displays: [...m.displays, { ...data, key: newId() }],
-            }));
-          } else if (event === "error") {
-            updateMessage(reply.id, () => ({ error: data.message }));
-          }
+          const change = EVENT_CHANGES[event];
+          if (change) updateMessage(reply.id, (m) => change(m, data));
         },
       });
     } catch (err) {
@@ -129,10 +134,7 @@ const useAssistantChat = (userId) => {
         pending: false,
         status: null,
         text:
-          m.text ||
-          (!m.error && !m.displays.length && controller.signal.aborted
-            ? "Stopped."
-            : m.text),
+          controller.signal.aborted && isEmptyReply(m) ? "Stopped." : m.text,
       }));
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
@@ -151,7 +153,15 @@ const useAssistantChat = (userId) => {
       notes: [...(m.notes ?? []), note],
     }));
 
-  return { messages, busy, send, stop, reset, resolveDisplay };
+  return {
+    messages,
+    isNew: messages.length === 1, // only the greeting so far
+    busy,
+    send,
+    stop,
+    reset,
+    resolveDisplay,
+  };
 };
 
 export default useAssistantChat;

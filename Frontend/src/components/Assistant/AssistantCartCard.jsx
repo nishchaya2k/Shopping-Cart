@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import ProductThumb from "../ui/ProductThumb";
-import { formatCurrency } from "../../utils/format";
+import { formatCount, formatCurrency } from "../../utils/format";
 
 /** The buyer's cart as the assistant found it. */
 const AssistantCartCard = ({ cart, onOpen }) => {
@@ -32,7 +32,7 @@ const AssistantCartCard = ({ cart, onOpen }) => {
       </ul>
       <div className="mt-3 flex items-center justify-between border-t border-ink-100 pt-2.5">
         <span className="text-xs text-ink-600">
-          Total ({totals.itemCount} {totals.itemCount === 1 ? "item" : "items"})
+          Total ({formatCount(totals.itemCount, "item")})
         </span>
         <span className="text-sm font-semibold text-ink-900">
           {formatCurrency(totals.total)}

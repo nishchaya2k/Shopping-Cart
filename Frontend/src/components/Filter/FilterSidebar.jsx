@@ -1,13 +1,10 @@
 import React from "react";
-import FilterCategory from "./FilterCategory";
-import PriceRangeFilter from "./SliderOption";
+import CategoryFilter from "./CategoryFilter";
+import PriceRangeFilter from "./PriceRangeFilter";
 import FilterSection from "./FilterSection";
 import Button from "../ui/Button";
-import { PRICE_RANGE } from "../../config/priceRange";
+import { isDefaultPriceRange } from "../../config/priceRange";
 import { cn } from "../../utils/cn";
-
-const isPriceDefault = (range) =>
-  range[0] === PRICE_RANGE.min && range[1] === PRICE_RANGE.max;
 
 /**
  * Composed filter sidebar. Layout-agnostic — the parent decides whether to
@@ -42,13 +39,10 @@ const FilterSidebar = ({
       </div>
 
       <FilterSection id="filter-categories" title="Categories">
-        <FilterCategory
+        <CategoryFilter
           categories={categories}
           selected={filters.categories}
           onToggle={actions.toggleCategory}
-          getCount={(value) =>
-            categories.find((c) => c.value === value)?.count ?? 0
-          }
         />
       </FilterSection>
 
@@ -56,7 +50,7 @@ const FilterSidebar = ({
         id="filter-price"
         title="Price"
         action={
-          !isPriceDefault(filters.priceRange) && (
+          !isDefaultPriceRange(filters.priceRange) && (
             <Button variant="link" size="xs" onClick={actions.resetPriceRange}>
               Reset
             </Button>

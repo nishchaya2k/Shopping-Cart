@@ -1,10 +1,10 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import * as authApi from "../../utils/authApi";
+import * as authApi from "../../services/authApi";
 import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
-} from "../../utils/authToken";
+} from "../../services/authToken";
 import { fetchCart, mergeGuestCart, resetCart } from "./CartSlice";
 
 // After sign in / sign up: remember the user, then move the guest cart

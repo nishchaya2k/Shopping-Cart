@@ -10,9 +10,15 @@ const compactFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-export const formatCurrency = (value) => currencyFormatter.format(Number(value) || 0);
+export const formatCurrency = (value) =>
+  currencyFormatter.format(Number(value) || 0);
 
-export const formatCompact = (value) => compactFormatter.format(Number(value) || 0);
+export const formatCompact = (value) =>
+  compactFormatter.format(Number(value) || 0);
+
+/** 1 -> "1 item", 3 -> "3 items" */
+export const formatCount = (count, noun) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export const truncate = (text = "", max = 80) => {
   if (typeof text !== "string") return "";

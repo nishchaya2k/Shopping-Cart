@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 
-import ProductLine from "../Body/ProductLine";
+import ProductLine from "../Product/ProductLine";
 import Button from "../ui/Button";
 import { formatCurrency } from "../../utils/format";
 

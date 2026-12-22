@@ -4,7 +4,7 @@ import { FiCheck, FiTruck } from "react-icons/fi";
 
 import Button from "../ui/Button";
 import { NEXT_STATUS_ACTION } from "../../utils/orderStatus";
-import { updateSellerOrderStatus } from "../../utils/sellerApi";
+import { updateSellerOrderStatus } from "../../services/sellerApi";
 
 const ICONS = {
   shipped: <FiTruck className="h-3.5 w-3.5" />,

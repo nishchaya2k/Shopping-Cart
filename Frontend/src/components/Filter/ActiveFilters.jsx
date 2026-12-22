@@ -1,7 +1,7 @@
 import React from "react";
 import { FiX } from "react-icons/fi";
 import Button from "../ui/Button";
-import { PRICE_RANGE } from "../../config/priceRange";
+import { isDefaultPriceRange } from "../../config/priceRange";
 import { formatCurrency } from "../../utils/format";
 import { cn } from "../../utils/cn";
 
@@ -34,21 +34,18 @@ const ActiveFilters = ({
   onClearAll,
   className,
 }) => {
-  const priceActive =
-    priceRange &&
-    (priceRange[0] !== PRICE_RANGE.min || priceRange[1] !== PRICE_RANGE.max);
+  const priceActive = priceRange && !isDefaultPriceRange(priceRange);
   const queryActive = query.trim().length > 0;
-  const total = categories.length + (priceActive ? 1 : 0) + (queryActive ? 1 : 0);
-  if (total === 0) return null;
+  if (!categories.length && !priceActive && !queryActive) return null;
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-2", className)}>
+    <div
+      className={cn("flex flex-wrap items-center gap-x-2 gap-y-2", className)}
+    >
       <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500">
         Filters
       </span>
-      {queryActive && (
-        <Chip label={`“${query}”`} onRemove={onClearQuery} />
-      )}
+      {queryActive && <Chip label={`“${query}”`} onRemove={onClearQuery} />}
       {categories.map((value) => {
         const cat = categoryOptions.find((c) => c.value === value);
         return (

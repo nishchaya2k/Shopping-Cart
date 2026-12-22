@@ -1,15 +1,17 @@
 import React from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { FiArrowLeft } from "react-icons/fi";
 
-import Navbar from "../../components/Header/Navbar";
-import EmptyState from "../../components/Body/EmptyState";
+import PageLayout from "../../components/Layout/PageLayout";
+import BackLink from "../../components/ui/BackLink";
+import Card from "../../components/ui/Card";
+import PageTitle from "../../components/ui/PageTitle";
+import EmptyState from "../../components/ui/EmptyState";
 import Skeleton from "../../components/ui/Skeleton";
 import ProductForm from "../../components/Seller/ProductForm";
 import useRequireSeller from "../../hooks/useRequireSeller";
 import useRequest from "../../hooks/useRequest";
-import { getMyProducts, saveProduct } from "../../utils/sellerApi";
+import { getMyProducts, saveProduct } from "../../services/sellerApi";
 
 /**
  * /seller/products/new             add a product
@@ -37,38 +39,29 @@ const SellerProductForm = () => {
   const waiting = !seller || (editing && loading);
 
   return (
-    <>
-      <Navbar />
-      <main className="container-page max-w-2xl py-8 lg:py-12">
-        <Link
-          to="/seller"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-900"
-        >
-          <FiArrowLeft className="h-4 w-4" />
-          Seller dashboard
-        </Link>
-        <h1 className="mb-6 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
-          {editing ? "Edit product" : "Add a product"}
-        </h1>
+    <PageLayout className="max-w-2xl">
+      <BackLink to="/seller">Seller dashboard</BackLink>
+      <PageTitle className="mb-6">
+        {editing ? "Edit product" : "Add a product"}
+      </PageTitle>
 
-        {waiting ? (
-          <Skeleton className="h-96 w-full" rounded="rounded-2xl" />
-        ) : editing && !product ? (
-          <EmptyState
-            title="Product not found"
-            description="It may have been deleted."
+      {waiting ? (
+        <Skeleton className="h-96 w-full" rounded="rounded-2xl" />
+      ) : editing && !product ? (
+        <EmptyState
+          title="Product not found"
+          description="It may have been deleted."
+        />
+      ) : (
+        <Card className="p-6 sm:p-8">
+          <ProductForm
+            product={product}
+            onSubmit={onSubmit}
+            submitLabel={editing ? "Save changes" : "Add product"}
           />
-        ) : (
-          <div className="rounded-2xl border border-ink-200/80 bg-white p-6 shadow-card sm:p-8">
-            <ProductForm
-              product={product}
-              onSubmit={onSubmit}
-              submitLabel={editing ? "Save changes" : "Add product"}
-            />
-          </div>
-        )}
-      </main>
-    </>
+        </Card>
+      )}
+    </PageLayout>
   );
 };
 

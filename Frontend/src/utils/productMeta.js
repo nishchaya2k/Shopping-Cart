@@ -23,5 +23,8 @@ export const getOriginalPrice = (product) => {
 export const getStockState = (product) =>
   STOCK_STATES[product?.stockStatus] ?? STOCK_STATES.in_stock;
 
+export const isOutOfStock = (product) =>
+  product?.stockStatus === "out_of_stock";
+
 export const isNewArrival = (product) => Boolean(product?.isNewArrival);
 export const isBestseller = (product) => (product?.rating?.rate ?? 0) >= 4.5;

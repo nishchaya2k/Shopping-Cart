@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import Input from "../ui/Input";
 import TextArea from "../ui/TextArea";
 import Button from "../ui/Button";
-import FormError from "../Auth/FormError";
+import FormError from "../ui/FormError";
 import ImagePicker from "./ImagePicker";
 import useForm from "../../hooks/useForm";
 import useCategories from "../../hooks/useCategories";

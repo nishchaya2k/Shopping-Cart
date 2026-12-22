@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_SORT } from "../config/sortOptions";
-import { PRICE_RANGE } from "../config/priceRange";
+import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
 import useFetch from "./useFetch";
 import useDebouncedValue from "./useDebouncedValue";
 
-const DEFAULT_PRICE_RANGE = [PRICE_RANGE.min, PRICE_RANGE.max];
-export const PAGE_SIZE = 20;
-
-const arePriceRangesDefault = (range) =>
-  range[0] === PRICE_RANGE.min && range[1] === PRICE_RANGE.max;
+const PAGE_SIZE = 20;
 
 /**
  * Holds the product list filters and fetches the matching page from
@@ -25,7 +21,7 @@ const useProducts = () => {
   const debouncedQuery = useDebouncedValue(query.trim(), 300);
   // Price slider fires on every drag step, so debounce it too
   const debouncedPrice = useDebouncedValue(priceRange, 300);
-  const priceIsDefault = arePriceRangesDefault(debouncedPrice);
+  const priceIsDefault = isDefaultPriceRange(debouncedPrice);
 
   // Any filter change goes back to page 1
   useEffect(() => {
@@ -70,7 +66,7 @@ const useProducts = () => {
 
   const activeFilterCount =
     categories.length +
-    (arePriceRangesDefault(priceRange) ? 0 : 1) +
+    (isDefaultPriceRange(priceRange) ? 0 : 1) +
     (sort?.value && sort.value !== DEFAULT_SORT.value ? 1 : 0) +
     (query.trim().length > 0 ? 1 : 0);
 
@@ -95,7 +91,6 @@ const useProducts = () => {
       query,
     },
     actions: {
-      setCategories,
       toggleCategory,
       removeCategory,
       setPriceRange,

@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { toast } from "react-hot-toast";
 
 import AuthLayout from "../../components/Auth/AuthLayout";
-import FormError from "../../components/Auth/FormError";
+import FormError from "../../components/ui/FormError";
 import Button from "../../components/ui/Button";
 import AddressForm, {
   ADDRESS_LINE_FIELDS,
@@ -12,7 +12,7 @@ import AddressForm, {
 import useRequireAuth from "../../hooks/useRequireAuth";
 import useForm from "../../hooks/useForm";
 import { signedIn } from "../../redux/Slices/AuthSlice";
-import { registerSeller } from "../../utils/sellerApi";
+import { registerSeller } from "../../services/sellerApi";
 import { isSeller } from "../../utils/roles";
 
 const SHOP_FIELDS = [

@@ -2,7 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import cartReducer from "./Slices/CartSlice";
 import wishlistReducer from "./Slices/WishlistSlice";
 import authReducer from "./Slices/AuthSlice";
-import { saveGuestCart } from "../utils/cartStorage";
+import { saveGuestCart } from "../services/cartStorage";
 
 export const store = configureStore({
   reducer: {
