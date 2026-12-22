@@ -153,5 +153,9 @@ Two Vercel projects from this one repo:
 | Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
 | Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app`, `NODE_ENV=production`, `ACCESS_TOKEN_SECRET`, `ACCESS_TOKEN_EXPIRY`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 
+`CROSS_ORIGIN` is the frontend's URL (comma separated if there are several). Don't use `*` in production: any website could
+then read the API, and because sign-in cookies are ignored for unlisted sites, visitors would have to sign in again each
+time their access token expires.
+
 The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
 In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.
