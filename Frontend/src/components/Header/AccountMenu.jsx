@@ -36,7 +36,7 @@ const AccountMenu = () => {
     return (
       <Link
         to="/login"
-        state={{ from: location.pathname }}
+        state={{ from: location.pathname + location.search }}
         aria-label="Sign in"
         className={TRIGGER_CLASS}
       >

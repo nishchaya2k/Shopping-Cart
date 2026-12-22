@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DEFAULT_SORT } from "../config/sortOptions";
 import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
 import useFetch from "./useFetch";
@@ -9,16 +10,16 @@ const PAGE_SIZE = 20;
 /**
  * Holds the product list filters and fetches the matching page from
  * GET /products. Filtering, sorting, search and paging all happen on the
- * server; search is debounced so typing doesn't fire a request per key.
+ * server. The search text comes from the URL (/?q=), see useSearchBox.
  */
 const useProducts = () => {
   const [categories, setCategories] = useState([]);
   const [priceRange, setPriceRange] = useState(DEFAULT_PRICE_RANGE);
   const [sort, setSort] = useState(DEFAULT_SORT);
-  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get("q") ?? "";
   const [page, setPage] = useState(1);
 
-  const debouncedQuery = useDebouncedValue(query.trim(), 300);
   // Price slider fires on every drag step, so debounce it too
   const debouncedPrice = useDebouncedValue(priceRange, 300);
   const priceIsDefault = isDefaultPriceRange(debouncedPrice);
@@ -26,19 +27,19 @@ const useProducts = () => {
   // Any filter change goes back to page 1
   useEffect(() => {
     setPage(1);
-  }, [categories, debouncedPrice, sort, debouncedQuery]);
+  }, [categories, debouncedPrice, sort, query]);
 
   const params = useMemo(
     () => ({
       category: categories.join(","),
       minPrice: priceIsDefault ? undefined : debouncedPrice[0],
       maxPrice: priceIsDefault ? undefined : debouncedPrice[1],
-      q: debouncedQuery,
+      q: query,
       sort: sort?.value,
       page,
       limit: PAGE_SIZE,
     }),
-    [categories, debouncedPrice, priceIsDefault, debouncedQuery, sort, page],
+    [categories, debouncedPrice, priceIsDefault, query, sort, page],
   );
 
   const { data, loading, error } = useFetch("products", params);
@@ -57,18 +58,22 @@ const useProducts = () => {
     setPriceRange(DEFAULT_PRICE_RANGE);
   }, []);
 
+  const clearQuery = useCallback(() => {
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
+
   const resetAll = useCallback(() => {
     setCategories([]);
     setPriceRange(DEFAULT_PRICE_RANGE);
     setSort(DEFAULT_SORT);
-    setQuery("");
-  }, []);
+    clearQuery();
+  }, [clearQuery]);
 
   const activeFilterCount =
     categories.length +
     (isDefaultPriceRange(priceRange) ? 0 : 1) +
     (sort?.value && sort.value !== DEFAULT_SORT.value ? 1 : 0) +
-    (query.trim().length > 0 ? 1 : 0);
+    (query ? 1 : 0);
 
   const pagination = data?.pagination ?? {
     page,
@@ -96,7 +101,7 @@ const useProducts = () => {
       setPriceRange,
       resetPriceRange,
       setSort,
-      setQuery,
+      clearQuery,
       resetAll,
       setPage,
     },

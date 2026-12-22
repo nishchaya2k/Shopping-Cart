@@ -48,7 +48,7 @@ const ProductInfo = ({ product }) => (
         </span>
       </InfoRow>
       <InfoRow label="Share">
-        <ShareButtons />
+        <ShareButtons product={product} />
       </InfoRow>
     </div>
   </div>

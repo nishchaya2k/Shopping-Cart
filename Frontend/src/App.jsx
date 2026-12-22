@@ -10,8 +10,7 @@ import { loadCurrentUser } from "./redux/Slices/AuthSlice";
 import { ROUTES } from "./routes";
 
 /**
- * Root layout. Each page renders its own Navbar so it can wire page-specific
- * state (e.g. the Home page passes the search value into it).
+ * Root layout. Each page renders its own Navbar (most through PageLayout).
  */
 const App = () => {
   const dispatch = useDispatch();

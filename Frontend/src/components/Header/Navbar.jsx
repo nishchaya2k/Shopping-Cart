@@ -11,6 +11,7 @@ import IconButton from "../ui/IconButton";
 import { PRIMARY_NAV } from "../../config/navigation";
 import useCart from "../../hooks/useCart";
 import useScrollPosition from "../../hooks/useScrollPosition";
+import useSearchBox from "../../hooks/useSearchBox";
 import useWishlist from "../../hooks/useWishlist";
 import { cn } from "../../utils/cn";
 
@@ -19,12 +20,11 @@ const HAS_NAV_LINKS = PRIMARY_NAV.length > 0;
 /**
  * Sticky top navbar: logo, optional primary links, search, actions.
  * Primary links come from `PRIMARY_NAV` in `config/navigation.js` (empty = hidden).
- *
- * Search is optional — pass `searchValue` / `onSearchChange` from pages that filter by query.
  */
-const Navbar = ({ searchValue = "", onSearchChange }) => {
+const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const scrolled = useScrollPosition(8);
+  const search = useSearchBox();
   const { count: cartCount } = useCart();
   const { count: wishlistCount } = useWishlist();
 
@@ -72,7 +72,7 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
           )}
 
           <div className="ml-auto hidden min-w-0 max-w-md flex-1 md:block md:pl-2 lg:max-w-lg lg:pl-6 xl:max-w-xl">
-            <SearchBar value={searchValue} onChange={onSearchChange} />
+            <SearchBar {...search} />
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -96,11 +96,7 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
 
         {/* Row 2: search bar on small screens */}
         <div className="pb-2.5 pt-0.5 md:hidden">
-          <SearchBar
-            value={searchValue}
-            onChange={onSearchChange}
-            inputId="navbar-search-mobile"
-          />
+          <SearchBar {...search} inputId="navbar-search-mobile" />
         </div>
       </div>
 

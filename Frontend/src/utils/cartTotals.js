@@ -4,6 +4,9 @@ export const FREE_SHIPPING_THRESHOLD = 50;
 export const SHIPPING_FEE = 5.99;
 export const TAX_RATE = 0.08;
 
+/** Would this product ship free even if it's the only thing ordered? */
+export const shipsFree = (product) => product.price >= FREE_SHIPPING_THRESHOLD;
+
 const round = (value) => Math.round(value * 100) / 100;
 
 /** cart: [{ item: product, quantity }] */

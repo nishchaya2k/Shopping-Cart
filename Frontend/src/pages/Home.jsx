@@ -52,7 +52,7 @@ const Home = () => {
 
   return (
     <>
-      <Navbar searchValue={filters.query} onSearchChange={actions.setQuery} />
+      <Navbar />
 
       <main className="container-page py-5 sm:py-6 lg:py-9">
         <HomeHeader
@@ -85,7 +85,7 @@ const Home = () => {
               categoryOptions={categories}
               onRemoveCategory={actions.removeCategory}
               onResetPrice={actions.resetPriceRange}
-              onClearQuery={() => actions.setQuery("")}
+              onClearQuery={actions.clearQuery}
               onClearAll={actions.resetAll}
               className="mb-4 sm:mb-5"
             />

@@ -10,9 +10,10 @@ import RatingStars from "./RatingStars";
 import StockLabel from "./StockLabel";
 import WishlistButton from "../Wishlist/WishlistButton";
 import useProductActions from "../../hooks/useProductActions";
+import { shipsFree } from "../../utils/cartTotals";
 import { cn } from "../../utils/cn";
 import { formatCategoryLabel, truncate } from "../../utils/format";
-import { getStockState } from "../../utils/productMeta";
+import { isOutOfStock } from "../../utils/productMeta";
 
 /**
  * Product card — layout is flex column with `mt-auto` footer so every card
@@ -120,7 +121,7 @@ const ProductCard = ({ product }) => {
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-ink-100 pt-3">
           <div className="min-w-0 flex-1">
             <ProductPrice product={product} />
-            {getStockState(product).tone === "success" && (
+            {shipsFree(product) && !isOutOfStock(product) && (
               <span className="mt-0.5 block text-[10px] font-medium leading-none text-ink-400">
                 Free shipping
               </span>
