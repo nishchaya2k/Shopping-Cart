@@ -28,7 +28,7 @@ const sendSession = (res, statusCode, { user, tokens }, message) =>
     .status(statusCode)
     .cookie("accessToken", tokens.accessToken, cookieOptions)
     .cookie("refreshToken", tokens.refreshToken, cookieOptions)
-    .json(new ApiResponse(statusCode, { user, ...tokens }, message));
+    .json(new ApiResponse(statusCode, { user, accessToken: tokens.accessToken }, message));
 
 /**
  * POST /api/v1/users/register
