@@ -54,7 +54,7 @@ const AddressForm = ({
         label={label}
         autoComplete={autoComplete}
         value={address[name] ?? ""}
-        onChange={(e) => onChange(name, e.target.value)}
+        onChange={(event) => onChange(name, event.target.value)}
         error={errors[name]}
         className={wide ? "sm:col-span-2" : undefined}
       />

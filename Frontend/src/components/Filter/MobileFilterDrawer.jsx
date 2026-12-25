@@ -1,14 +1,15 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { FiX } from "react-icons/fi";
 import FilterSidebar from "./FilterSidebar";
 import IconButton from "../ui/IconButton";
 import Button from "../ui/Button";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
-import { cn } from "../../utils/cn";
+import useEscapeKey from "../../hooks/useEscapeKey";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Slide-in (right edge) drawer that hosts the FilterSidebar on small viewports.
- * Locks body scroll while open and traps focus to the drawer.
+ * Locks body scroll while open.
  */
 const MobileFilterDrawer = ({
   open,
@@ -21,18 +22,11 @@ const MobileFilterDrawer = ({
 }) => {
   useBodyScrollLock(open);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   return (
     <div
-      className={cn(
+      className={joinClassNames(
         "fixed inset-0 z-50 lg:hidden",
         open ? "pointer-events-auto" : "pointer-events-none",
       )}
@@ -40,7 +34,7 @@ const MobileFilterDrawer = ({
     >
       <div
         onClick={onClose}
-        className={cn(
+        className={joinClassNames(
           "absolute inset-0 bg-ink-950/35 backdrop-blur-[2px] transition-opacity duration-200 ease-out",
           open ? "opacity-100" : "opacity-0",
         )}
@@ -49,7 +43,7 @@ const MobileFilterDrawer = ({
         role="dialog"
         aria-modal="true"
         aria-label="Filters"
-        className={cn(
+        className={joinClassNames(
           "absolute right-0 top-0 flex h-full w-full max-w-sm flex-col border-l border-ink-100/90 bg-white shadow-card-hover transition-transform duration-300 ease-smooth",
           open ? "translate-x-0" : "translate-x-full",
         )}
@@ -88,7 +82,13 @@ const MobileFilterDrawer = ({
           >
             Reset
           </Button>
-          <Button variant="brand" size="md" fullWidth onClick={onClose} className="h-11 min-h-[44px]">
+          <Button
+            variant="brand"
+            size="md"
+            fullWidth
+            onClick={onClose}
+            className="h-11 min-h-[44px]"
+          >
             View {visibleCount} results
           </Button>
         </div>

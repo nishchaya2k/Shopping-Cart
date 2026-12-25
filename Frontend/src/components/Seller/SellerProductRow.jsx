@@ -2,13 +2,13 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 
-import ProductLine from "../Body/ProductLine";
+import ProductRow from "../Product/ProductRow";
 import Button from "../ui/Button";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 
 /** One of the seller's products, with Edit and Delete buttons. */
 const SellerProductRow = ({ product, onDelete }) => (
-  <ProductLine
+  <ProductRow
     product={product}
     actions={
       <>
@@ -40,7 +40,7 @@ const SellerProductRow = ({ product, onDelete }) => (
       {" · "}
       {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
     </p>
-  </ProductLine>
+  </ProductRow>
 );
 
 export default SellerProductRow;

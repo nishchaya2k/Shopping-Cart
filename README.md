@@ -9,6 +9,30 @@ Frontend/   React app (Create React App, Redux Toolkit, Tailwind)
 Backend/    Express 5 + Mongoose API (same setup as streamify-backend)
 ```
 
+`Backend/src`: a request goes route > controller > service.
+
+| Folder | What goes there |
+| --- | --- |
+| `routes/` | URLs and their middlewares |
+| `controllers/` | Read the request, call a service, send the response |
+| `validators/` | Check and clean request bodies |
+| `services/` | Business rules and database queries |
+| `models/` | Mongoose schemas |
+| `utils/` | Small helpers with no database access (money, parsing, slugs) |
+| `assistant/` | The shopping assistant: prompt, tools, AI providers |
+
+`Frontend/src`:
+
+| Folder | What goes there |
+| --- | --- |
+| `pages/` | One file per page and nothing else, named like `CartPage.jsx`. `routes.jsx` maps URLs to them and loads every page except Home on demand |
+| `components/` | Grouped by feature (`Product/`, `Cart/`, `Seller/`...). Shared building blocks are in `ui/`, page shell and error screens in `Layout/` |
+| `hooks/` | Shared state and data loading logic |
+| `services/` | API calls and browser storage |
+| `redux/` | Store and slices |
+| `config/` | Fixed settings: API address, brand name, sort options |
+| `utils/` | Small helper functions with no React in them |
+
 ## Run locally
 
 ### Backend
@@ -38,11 +62,11 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/products` | `category` (comma separated), `ids` (comma separated), `minPrice`, `maxPrice`, `q`, `sort` (`featured`, `price-asc`, `price-desc`, `rating-desc`, `name-asc`), `page`, `limit` (max 100) |
 | GET | `/api/v1/products/:productId` | Single product |
 | GET | `/api/v1/products/:productId/related` | Same category, `limit` (max 20) |
-| GET | `/api/v1/products/suggestions` | `ids` (cart product ids, comma separated), `limit` (max 12). Products that go well with the cart, each with a `reason`. Rules are in `src/utils/suggestions.js`, category pairs in `CATEGORY_PAIRS` (`src/constants.js`) |
+| GET | `/api/v1/products/suggestions` | `ids` (cart product ids, comma separated), `limit` (max 12). Products that go well with the cart, each with a `reason`. Rules are in `src/services/suggestion.service.js`, category pairs in `CATEGORY_PAIRS` (`src/constants.js`) |
 | GET | `/api/v1/categories` | Category names with product counts |
 | POST | `/api/v1/users/register` | `{ fullName, email, password }` (8+ chars). Creates the account and logs in |
-| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns them too |
-| POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie (or `body.refreshToken`) |
+| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns the access token too |
+| POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie |
 | POST | `/api/v1/users/logout` | Needs login. Clears cookies and the stored refresh token |
 | GET | `/api/v1/users/me` | Needs login. The current user |
 | GET | `/api/v1/cart` | Needs login. Cart items with product details + `totals` (subtotal, shipping, tax, total) |
@@ -77,7 +101,7 @@ It uses Google Gemini. Get a free API key from [Google AI Studio](https://aistud
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | Without it the assistant answers "isn't set up yet" and the rest of the app works as before |
 | `GEMINI_MODEL` | No | Default `gemini-3.5-flash`. If it's busy (503, retried once first), out of free quota (429) or not found, the assistant tries `gemini-2.5-flash`, `gemini-flash-latest`, then `gemini-3.1-flash-lite` |
-| `ASSISTANT_PROVIDER` | No | Default `gemini`. To use another AI provider, add a file next to `Backend/src/assistant/providers/gemini.js` with the same `streamTurn` function and list it in `providers/index.js` |
+| `ASSISTANT_PROVIDER` | No | Default `gemini`. To use another AI provider, add a folder next to `Backend/src/assistant/providers/gemini/` with the same `streamTurn` function and list it in `providers/index.js` |
 
 Limits are in `Backend/src/assistant/config.js`: at most 5 rounds of lookups per question, 8 questions a minute and 150 a day per buyer, one answer at a time. The per-buyer limits are counted in memory, so on Vercel each running instance counts separately. The free Gemini tier has its own, lower per-minute limit; when it's hit the assistant says it's busy and to try again in a minute. Other Gemini errors show their status code in the chat, and the full reason is in the server logs (on Vercel: the backend project's Logs tab, search for "Gemini request failed").
 
@@ -103,7 +127,7 @@ REACT_APP_API_URL=https://your-backend-url/api/v1
 (On Vercel, add `REACT_APP_API_URL` under Project Settings > Environment Variables.)
 
 If the backend can't be reached or returns a server error, the frontend falls back to https://fakestoreapi.com
-automatically (see `Frontend/src/utils/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
+automatically (see `Frontend/src/services/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
 uses the fake store directly.
 
 ### Product images (Cloudinary)
@@ -129,6 +153,10 @@ Two Vercel projects from this one repo:
 | --- | --- | --- |
 | Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
 | Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app`, `NODE_ENV=production`, `ACCESS_TOKEN_SECRET`, `ACCESS_TOKEN_EXPIRY`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+
+`CROSS_ORIGIN` is the frontend's URL (comma separated if there are several). Don't use `*` in production: any website could
+then read the API, and because sign-in cookies are ignored for unlisted sites, visitors would have to sign in again each
+time their access token expires.
 
 The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
 In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.

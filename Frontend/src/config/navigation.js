@@ -3,8 +3,8 @@
  * Leave empty to hide the nav cluster; add entries when you need top-level links.
  *
  * @example
- * export const PRIMARY_NAV = [
+ * export const NAV_LINKS = [
  *   { id: "home", label: "Home", to: "/" },
  * ];
  */
-export const PRIMARY_NAV = [];
+export const NAV_LINKS = [];

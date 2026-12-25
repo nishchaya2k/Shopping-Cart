@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import useRequireAuth from "./useRequireAuth";
-import { isSeller } from "../utils/roles";
+import { isSeller } from "../utils/userRoles";
 
 /**
  * For seller-only pages. Guests go to Sign in; signed-in shoppers

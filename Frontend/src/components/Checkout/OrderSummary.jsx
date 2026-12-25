@@ -1,7 +1,8 @@
 import React from "react";
-import { formatCurrency } from "../../utils/format";
+import Card from "../ui/Card";
+import { formatCurrency } from "../../utils/formatters";
 import { FREE_SHIPPING_THRESHOLD, TAX_RATE } from "../../utils/cartTotals";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const Row = ({ label, value }) => (
   <div className="flex items-baseline justify-between gap-4 text-ink-600">
@@ -21,12 +22,10 @@ const OrderSummary = ({
   children,
   className,
 }) => (
-  <aside
+  <Card
+    as="aside"
     aria-label={title}
-    className={cn(
-      "h-fit rounded-2xl border border-ink-200/80 bg-white p-6 shadow-card",
-      className,
-    )}
+    className={joinClassNames("h-fit p-6", className)}
   >
     <h2 className="text-base font-semibold tracking-tight text-ink-900">
       {title}
@@ -60,7 +59,7 @@ const OrderSummary = ({
       </span>
     </div>
     {children}
-  </aside>
+  </Card>
 );
 
 export default OrderSummary;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { fetchDataFromApi } from "../utils/api";
+import { fetchDataFromApi } from "../services/api";
 
 /**
  * Small data-fetching hook around `fetchDataFromApi`.
@@ -34,9 +34,9 @@ const useFetch = (endpoint, params) => {
     setStatus(null);
 
     fetchDataFromApi(endpoint, JSON.parse(paramsKey), controller.signal)
-      .then((res) => {
+      .then((response) => {
         if (controller.signal.aborted) return;
-        setData(res);
+        setData(response);
         setLoading(false);
       })
       .catch((err) => {

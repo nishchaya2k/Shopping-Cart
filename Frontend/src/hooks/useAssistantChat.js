@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { streamAssistant } from "../utils/assistantApi";
+import { streamAssistant } from "../services/assistantApi";
 
 const GREETING = {
   id: "greeting",
@@ -8,8 +8,11 @@ const GREETING = {
   displays: [],
 };
 
+let nextId = 1;
+const createMessageId = () => `m${nextId++}`;
+
 // What a tool is doing, shown while the answer is on its way
-export const TOOL_LABELS = {
+const TOOL_LABELS = {
   search_products: "Searching products",
   list_categories: "Looking at categories",
   get_products: "Checking product details",
@@ -18,34 +21,64 @@ export const TOOL_LABELS = {
   list_my_orders: "Checking your orders",
 };
 
-let nextId = 1;
-const newId = () => `m${nextId++}`;
+// How each streamed event changes the reply: (reply, data) -> new fields
+const EVENT_CHANGES = {
+  text: (reply, { delta }) => ({ text: reply.text + delta, status: null }),
+  tool: (reply, { name }) => ({ status: TOOL_LABELS[name] ?? "Working" }),
+  display: (reply, card) => ({
+    displays: [...reply.displays, { ...card, key: createMessageId() }],
+  }),
+  error: (reply, { message }) => ({ error: message }),
+};
+
+const createReply = () => ({
+  id: createMessageId(),
+  role: "assistant",
+  text: "",
+  displays: [],
+  status: "Thinking",
+  pending: true,
+});
+
+const isEmptyReply = (reply) =>
+  !reply.text && !reply.error && !reply.displays.length;
+
+// The products on one card
+const getDisplayProducts = (display) => {
+  switch (display.type) {
+    case "products":
+      return display.products;
+    case "proposal":
+      return [display.product];
+    case "cart":
+      return display.cart.items.map((item) => item.product);
+    default:
+      return [];
+  }
+};
 
 // Products a reply showed, so the next question can refer to them
-const productsShown = (message) =>
+const getShownProducts = (message) =>
   message.displays
-    .flatMap((d) =>
-      d.type === "products"
-        ? d.products
-        : d.type === "proposal"
-          ? [d.product]
-          : d.type === "cart"
-            ? d.cart.items.map((i) => i.product)
-            : [],
-    )
-    .map((p) => ({ id: p.id, title: p.title }));
+    .flatMap(getDisplayProducts)
+    .map(({ id, title }) => ({ id, title }));
 
 // What the server gets: user and assistant text, plus products shown
-const toHistory = (messages) =>
+const buildChatHistory = (messages) =>
   messages
-    .filter((m) => m.id !== "greeting" && (m.text || m.displays?.length))
-    .map((m) =>
-      m.role === "user"
-        ? { role: "user", text: m.text }
+    .filter(
+      (message) =>
+        message.id !== "greeting" && (message.text || message.displays?.length),
+    )
+    .map((message) =>
+      message.role === "user"
+        ? { role: "user", text: message.text }
         : {
             role: "assistant",
-            text: [m.text, ...(m.notes ?? [])].filter(Boolean).join("\n"),
-            products: productsShown(m),
+            text: [message.text, ...(message.notes ?? [])]
+              .filter(Boolean)
+              .join("\n"),
+            products: getShownProducts(message),
           },
     );
 
@@ -60,7 +93,9 @@ const useAssistantChat = (userId) => {
 
   const updateMessage = (id, change) =>
     setMessages((list) =>
-      list.map((m) => (m.id === id ? { ...m, ...change(m) } : m)),
+      list.map((message) =>
+        message.id === id ? { ...message, ...change(message) } : message,
+      ),
     );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
@@ -81,16 +116,9 @@ const useAssistantChat = (userId) => {
     const question = text.trim();
     if (!question || busy) return;
 
-    const userMessage = { id: newId(), role: "user", text: question };
-    const reply = {
-      id: newId(),
-      role: "assistant",
-      text: "",
-      displays: [],
-      status: "Thinking",
-      pending: true,
-    };
-    const history = toHistory([...messages, userMessage]);
+    const userMessage = { id: createMessageId(), role: "user", text: question };
+    const reply = createReply();
+    const history = buildChatHistory([...messages, userMessage]);
     setMessages((list) => [...list, userMessage, reply]);
     setBusy(true);
 
@@ -102,22 +130,9 @@ const useAssistantChat = (userId) => {
         messages: history,
         signal: controller.signal,
         onEvent: (event, data) => {
-          if (event === "text") {
-            updateMessage(reply.id, (m) => ({
-              text: m.text + data.delta,
-              status: null,
-            }));
-          } else if (event === "tool") {
-            updateMessage(reply.id, () => ({
-              status: TOOL_LABELS[data.name] ?? "Working",
-            }));
-          } else if (event === "display") {
-            updateMessage(reply.id, (m) => ({
-              displays: [...m.displays, { ...data, key: newId() }],
-            }));
-          } else if (event === "error") {
-            updateMessage(reply.id, () => ({ error: data.message }));
-          }
+          const change = EVENT_CHANGES[event];
+          if (change)
+            updateMessage(reply.id, (message) => change(message, data));
         },
       });
     } catch (err) {
@@ -125,14 +140,13 @@ const useAssistantChat = (userId) => {
         updateMessage(reply.id, () => ({ error: err.message }));
       }
     } finally {
-      updateMessage(reply.id, (m) => ({
+      updateMessage(reply.id, (message) => ({
         pending: false,
         status: null,
         text:
-          m.text ||
-          (!m.error && !m.displays.length && controller.signal.aborted
+          controller.signal.aborted && isEmptyReply(message)
             ? "Stopped."
-            : m.text),
+            : message.text,
       }));
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
@@ -144,14 +158,22 @@ const useAssistantChat = (userId) => {
    * cart"), so the next answer knows. Also marks the card as handled.
    */
   const resolveDisplay = (messageId, displayKey, outcome, note) =>
-    updateMessage(messageId, (m) => ({
-      displays: m.displays.map((d) =>
-        d.key === displayKey ? { ...d, outcome } : d,
+    updateMessage(messageId, (message) => ({
+      displays: message.displays.map((display) =>
+        display.key === displayKey ? { ...display, outcome } : display,
       ),
-      notes: [...(m.notes ?? []), note],
+      notes: [...(message.notes ?? []), note],
     }));
 
-  return { messages, busy, send, stop, reset, resolveDisplay };
+  return {
+    messages,
+    isNew: messages.length === 1, // only the greeting so far
+    busy,
+    send,
+    stop,
+    reset,
+    resolveDisplay,
+  };
 };
 
 export default useAssistantChat;

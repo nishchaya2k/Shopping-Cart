@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const TONE_CLASSES = {
   neutral: "bg-ink-100 text-ink-700 ring-ink-200",
@@ -34,7 +34,7 @@ const Badge = ({
   ...rest
 }) => (
   <span
-    className={cn(
+    className={joinClassNames(
       "inline-flex items-center rounded-full font-medium tracking-tight",
       "ring-1 ring-inset",
       TONE_CLASSES[tone],

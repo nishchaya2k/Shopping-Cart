@@ -1,35 +1,36 @@
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
-import { NavLink } from "react-router-dom";
 import { FiHeart, FiMenu, FiShoppingCart, FiX } from "react-icons/fi";
 
-import Logo from "./Logo";
-import SearchBar from "./SearchBar";
 import AccountMenu from "./AccountMenu";
+import HeaderIconLink from "./HeaderIconLink";
+import Logo from "./Logo";
+import { DesktopNav, MobileNav } from "./NavLinks";
+import SearchBar from "./SearchBar";
 import SellerLink from "./SellerLink";
-import useCart from "../../hooks/useCart";
 import IconButton from "../ui/IconButton";
-import { PRIMARY_NAV } from "../../config/navigation";
-import { cn } from "../../utils/cn";
+import { NAV_LINKS } from "../../config/navigation";
+import useCart from "../../hooks/useCart";
 import useScrollPosition from "../../hooks/useScrollPosition";
+import useSearch from "../../hooks/useSearch";
+import useWishlist from "../../hooks/useWishlist";
+import { joinClassNames } from "../../utils/joinClassNames";
+
+const HAS_NAV_LINKS = NAV_LINKS.length > 0;
 
 /**
  * Sticky top navbar: logo, optional primary links, search, actions.
- * Primary links come from `PRIMARY_NAV` in `config/navigation.js` (empty = hidden).
- *
- * Search is optional — pass `searchValue` / `onSearchChange` from pages that filter by query.
+ * Primary links come from `NAV_LINKS` in `config/navigation.js` (empty = hidden).
  */
-const Navbar = ({ searchValue = "", onSearchChange }) => {
-  const wishlistCount = useSelector((state) => state.wishlist?.ids?.length ?? 0);
+const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const scrolled = useScrollPosition(8);
-
+  const search = useSearch();
   const { count: cartCount } = useCart();
-  const hasNavLinks = PRIMARY_NAV.length > 0;
+  const { count: wishlistCount } = useWishlist();
 
   return (
     <header
-      className={cn(
+      className={joinClassNames(
         "sticky top-0 z-40 w-full bg-white/85 backdrop-blur-xl",
         "border-b transition-[box-shadow,border-color] duration-200 ease-smooth",
         scrolled
@@ -41,12 +42,10 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
         {/* Row 1: logo, primary nav, search (desktop), actions */}
         <div className="flex h-16 items-center gap-3 sm:gap-4 lg:gap-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            {hasNavLinks ? (
+            {HAS_NAV_LINKS ? (
               <IconButton
-                variant="ghost"
-                size="md"
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
-                onClick={() => setMobileOpen((v) => !v)}
+                onClick={() => setMobileOpen((isOpen) => !isOpen)}
                 className="shrink-0 md:hidden"
               >
                 {mobileOpen ? (
@@ -62,39 +61,8 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
             <Logo className="min-w-0 shrink" />
           </div>
 
-          {hasNavLinks ? (
-            <nav
-              aria-label="Primary"
-              className="hidden items-center gap-0.5 md:flex lg:gap-1"
-            >
-              {PRIMARY_NAV.map((item) => (
-                <NavLink
-                  key={item.id}
-                  to={item.to}
-                  end
-                  className={({ isActive }) =>
-                    cn(
-                      "relative inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150",
-                      isActive
-                        ? "text-ink-900"
-                        : "text-ink-600 hover:bg-ink-50 hover:text-ink-900",
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {item.label}
-                      {isActive && (
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-ink-900"
-                        />
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
+          {HAS_NAV_LINKS ? (
+            <DesktopNav />
           ) : (
             /* Invisible slot ≈ former primary nav width (md+) so search/actions stay put */
             <div
@@ -104,88 +72,36 @@ const Navbar = ({ searchValue = "", onSearchChange }) => {
           )}
 
           <div className="ml-auto hidden min-w-0 max-w-md flex-1 md:block md:pl-2 lg:max-w-lg lg:pl-6 xl:max-w-xl">
-            <SearchBar value={searchValue} onChange={onSearchChange} />
+            <SearchBar {...search} />
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <SellerLink />
-            <NavLink
+            <HeaderIconLink
               to="/wishlist"
-              aria-label={`Wishlist, ${wishlistCount} saved`}
-              className={({ isActive }) =>
-                cn(
-                  "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 active:scale-[0.97]",
-                  isActive && "text-ink-900",
-                )
-              }
-            >
-              <FiHeart className="h-[1.15rem] w-[1.15rem]" strokeWidth={1.75} />
-              {wishlistCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ink-900 px-1 text-[10px] font-semibold leading-none text-white animate-pop-in">
-                  {wishlistCount}
-                </span>
-              )}
-            </NavLink>
-
-            <NavLink
+              label={`Wishlist, ${wishlistCount} saved`}
+              icon={FiHeart}
+              count={wishlistCount}
+            />
+            <HeaderIconLink
               to="/cart"
-              aria-label={`Cart, ${cartCount} items`}
-              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 active:scale-[0.97]"
-            >
-              <FiShoppingCart className="h-[1.15rem] w-[1.15rem]" strokeWidth={1.75} />
-              {cartCount > 0 && (
-                <span
-                  key={cartCount}
-                  className="absolute -right-0.5 -top-0.5 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-semibold leading-none text-white animate-pop-in"
-                >
-                  {cartCount}
-                </span>
-              )}
-            </NavLink>
-
+              label={`Cart, ${cartCount} items`}
+              icon={FiShoppingCart}
+              count={cartCount}
+              badgeClassName="bg-brand-600"
+            />
             <AccountMenu />
           </div>
         </div>
 
         {/* Row 2: search bar on small screens */}
         <div className="pb-2.5 pt-0.5 md:hidden">
-          <SearchBar
-            value={searchValue}
-            onChange={onSearchChange}
-            inputId="navbar-search-mobile"
-          />
+          <SearchBar {...search} inputId="navbar-search-mobile" />
         </div>
       </div>
 
-      {/* Mobile menu — only when PRIMARY_NAV has links */}
-      {hasNavLinks && mobileOpen && (
-        <div
-          className="md:hidden border-t border-ink-100 bg-white/98 backdrop-blur-sm animate-fade-in"
-          onClick={() => setMobileOpen(false)}
-        >
-          <nav
-            aria-label="Mobile primary"
-            className="container-page flex flex-col py-1.5"
-          >
-            {PRIMARY_NAV.map((item) => (
-              <NavLink
-                key={item.id}
-                to={item.to}
-                end
-                className={({ isActive }) =>
-                  cn(
-                    "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    isActive
-                      ? "bg-ink-100 text-ink-900"
-                      : "text-ink-700 hover:bg-ink-50",
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+      {HAS_NAV_LINKS && mobileOpen && (
+        <MobileNav onClose={() => setMobileOpen(false)} />
       )}
     </header>
   );

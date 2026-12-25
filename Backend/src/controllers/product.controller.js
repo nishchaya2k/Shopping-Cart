@@ -1,9 +1,13 @@
-import { assertValidId } from "../utils/validateId.js";
-import { Product } from "../models/product.model.js";
-import { ApiError } from "../utils/ApiError.js";
+import { DEFAULT_RELATED_LIMIT, MAX_RELATED_LIMIT } from "../constants.js";
+import {
+  findRelatedProducts,
+  getActiveProduct,
+  listCategories,
+  searchProducts,
+} from "../services/product.service.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { searchProducts, toPositiveInt } from "../utils/productSearch.js";
+import { toPositiveInt } from "../utils/parse.js";
 
 /**
  * GET /api/v1/products
@@ -18,20 +22,11 @@ const getAllProducts = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, result, "Products fetched successfully"));
 });
 
-const findActiveProduct = async (productId) => {
-  assertValidId(productId, "product id");
-  const product = await Product.findOne({ _id: productId, isActive: true });
-  if (!product) {
-    throw new ApiError(404, "Product not found");
-  }
-  return product;
-};
-
 /**
  * GET /api/v1/products/:productId
  */
 const getProductById = asyncHandler(async (req, res) => {
-  const product = await findActiveProduct(req.params.productId);
+  const product = await getActiveProduct(req.params.productId);
 
   return res
     .status(200)
@@ -43,16 +38,12 @@ const getProductById = asyncHandler(async (req, res) => {
  * Other products from the same category.
  */
 const getRelatedProducts = asyncHandler(async (req, res) => {
-  const product = await findActiveProduct(req.params.productId);
-  const limit = Math.min(toPositiveInt(req.query.limit, 8, "limit"), 20);
-
-  const related = await Product.find({
-    category: product.category,
-    isActive: true,
-    _id: { $ne: product._id },
-  })
-    .sort({ "rating.rate": -1, _id: 1 })
-    .limit(limit);
+  const product = await getActiveProduct(req.params.productId);
+  const limit = Math.min(
+    toPositiveInt(req.query.limit, DEFAULT_RELATED_LIMIT, "limit"),
+    MAX_RELATED_LIMIT
+  );
+  const related = await findRelatedProducts(product, limit);
 
   return res
     .status(200)
@@ -66,12 +57,7 @@ const getRelatedProducts = asyncHandler(async (req, res) => {
  * Every category with how many active products it has.
  */
 const getCategories = asyncHandler(async (req, res) => {
-  const categories = await Product.aggregate([
-    { $match: { isActive: true } },
-    { $group: { _id: "$category", count: { $sum: 1 } } },
-    { $sort: { _id: 1 } },
-    { $project: { _id: 0, name: "$_id", count: 1 } },
-  ]);
+  const categories = await listCategories();
 
   return res
     .status(200)

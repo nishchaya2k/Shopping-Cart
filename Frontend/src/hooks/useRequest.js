@@ -32,7 +32,7 @@ const useRequest = (request, deps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, version]);
 
-  const reload = () => setVersion((v) => v + 1);
+  const reload = () => setVersion((current) => current + 1);
 
   return { data, loading, error, reload };
 };

@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { FiPlus } from "react-icons/fi";
 
-import ProductThumb from "../ui/ProductThumb";
+import ProductThumbnail from "../Product/ProductThumbnail";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import useCart from "../../hooks/useCart";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 
 /** One suggested product: picture, why it was picked, price and a quick Add. */
 const SuggestionCard = ({ product }) => {
@@ -23,7 +23,7 @@ const SuggestionCard = ({ product }) => {
   return (
     <div className="flex h-full flex-col gap-3 rounded-xl border border-ink-200/80 bg-white p-4">
       <Link to={`/products/${product.id}`} className="flex items-start gap-3">
-        <ProductThumb src={product.image} alt={product.title} size="md" />
+        <ProductThumbnail src={product.image} alt={product.title} size="md" />
         <span className="line-clamp-2 text-sm font-medium text-ink-900 hover:underline">
           {product.title}
         </span>

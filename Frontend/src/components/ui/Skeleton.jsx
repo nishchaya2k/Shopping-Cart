@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Generic shimmer skeleton block.
@@ -7,10 +7,15 @@ import { cn } from "../../utils/cn";
  * - Use `rounded` prop or className to vary corner radius.
  * - Width / height should be set via className utilities.
  */
-const Skeleton = ({ className, rounded = "rounded-md", as: Tag = "div", ...rest }) => (
+const Skeleton = ({
+  className,
+  rounded = "rounded-md",
+  as: Tag = "div",
+  ...rest
+}) => (
   <Tag
     aria-hidden
-    className={cn("skeleton", rounded, className)}
+    className={joinClassNames("skeleton", rounded, className)}
     {...rest}
   />
 );

@@ -1,14 +1,14 @@
-// Same rules as the backend (Backend/src/controllers/cart.controller.js),
+// Same rules as the backend (Backend/src/services/cart.service.js),
 // so guests get the same messages as signed-in users.
 export const MAX_QUANTITY_PER_ITEM = 10;
 
-export const maxAllowed = (product) =>
+export const getMaxQuantity = (product) =>
   Math.min(product?.stock ?? MAX_QUANTITY_PER_ITEM, MAX_QUANTITY_PER_ITEM);
 
 /** Returns an error message, or null if the quantity is allowed. */
-export const quantityError = (product, quantity) => {
+export const getQuantityError = (product, quantity) => {
   if ((product?.stock ?? 1) <= 0) return `${product.title} is out of stock`;
-  const limit = maxAllowed(product);
+  const limit = getMaxQuantity(product);
   if (quantity <= limit) return null;
   return limit < MAX_QUANTITY_PER_ITEM
     ? `Only ${limit} of ${product.title} left in stock`

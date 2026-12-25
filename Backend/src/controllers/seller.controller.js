@@ -1,12 +1,9 @@
-import { Product } from "../models/product.model.js";
+import { getSellerOrderStats } from "../services/sellerOrder.service.js";
+import { countSellerProducts } from "../services/sellerProduct.service.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { getSellerOrderStats } from "./sellerOrder.controller.js";
-
-const PHONE_REGEX = /^\+?[0-9\s-]{7,15}$/;
-
-const text = (value) => String(value ?? "").trim();
+import { readShopForm } from "../validators/shop.validator.js";
 
 /**
  * POST /api/v1/seller/register  (needs login)
@@ -19,26 +16,7 @@ const registerSeller = asyncHandler(async (req, res) => {
     throw new ApiError(409, "You are already a seller");
   }
 
-  const shop = {
-    shopName: text(req.body?.shopName),
-    phone: text(req.body?.phone),
-    address: {
-      line1: text(req.body?.line1),
-      city: text(req.body?.city),
-      postalCode: text(req.body?.postalCode),
-      country: text(req.body?.country),
-    },
-  };
-
-  const values = [shop.shopName, shop.phone, ...Object.values(shop.address)];
-  if (values.some((value) => !value)) {
-    throw new ApiError(400, "Please fill in all the shop details");
-  }
-  if (!PHONE_REGEX.test(shop.phone)) {
-    throw new ApiError(400, "Please enter a valid phone number");
-  }
-
-  user.shop = shop;
+  user.shop = readShopForm(req.body);
   if (user.role === "user") user.role = "seller"; // an admin keeps admin
   await user.save();
 
@@ -54,7 +32,7 @@ const registerSeller = asyncHandler(async (req, res) => {
  */
 const getSellerDashboard = asyncHandler(async (req, res) => {
   const [products, orderStats] = await Promise.all([
-    Product.countDocuments({ seller: req.user._id, isActive: true }),
+    countSellerProducts(req.user._id),
     getSellerOrderStats(req.user._id),
   ]);
 

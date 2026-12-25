@@ -2,7 +2,7 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import { FiShoppingBag } from "react-icons/fi";
 import { BRAND } from "../../config/brand";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Wordmark logo. Pure SVG/icon — no raster assets, scales crisply at any size,
@@ -11,7 +11,7 @@ import { cn } from "../../utils/cn";
 const Logo = ({ className, compact = false }) => (
   <NavLink
     to="/"
-    className={cn(
+    className={joinClassNames(
       "group inline-flex items-center gap-3.5 sm:gap-4 select-none rounded-lg py-1 pr-1",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/25",
       className,
