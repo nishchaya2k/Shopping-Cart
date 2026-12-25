@@ -65,8 +65,8 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/products/suggestions` | `ids` (cart product ids, comma separated), `limit` (max 12). Products that go well with the cart, each with a `reason`. Rules are in `src/services/suggestion.service.js`, category pairs in `CATEGORY_PAIRS` (`src/constants.js`) |
 | GET | `/api/v1/categories` | Category names with product counts |
 | POST | `/api/v1/users/register` | `{ fullName, email, password }` (8+ chars). Creates the account and logs in |
-| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns them too |
-| POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie (or `body.refreshToken`) |
+| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns the access token too |
+| POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie |
 | POST | `/api/v1/users/logout` | Needs login. Clears cookies and the stored refresh token |
 | GET | `/api/v1/users/me` | Needs login. The current user |
 | GET | `/api/v1/cart` | Needs login. Cart items with product details + `totals` (subtotal, shipping, tax, total) |

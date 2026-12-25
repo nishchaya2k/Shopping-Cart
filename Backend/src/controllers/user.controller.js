@@ -22,13 +22,20 @@ const cookieOptions = {
   sameSite: isProduction ? "none" : "lax",
 };
 
-// Tokens go out as cookies and in the body (some browsers block the cookies)
+// Both tokens go out as httpOnly cookies. Only the access token is also in
+// the body, because some browsers block the cookies.
 const sendSession = (res, statusCode, { user, tokens }, message) =>
   res
     .status(statusCode)
     .cookie("accessToken", tokens.accessToken, cookieOptions)
     .cookie("refreshToken", tokens.refreshToken, cookieOptions)
-    .json(new ApiResponse(statusCode, { user, accessToken: tokens.accessToken }, message));
+    .json(
+      new ApiResponse(
+        statusCode,
+        { user, accessToken: tokens.accessToken },
+        message
+      )
+    );
 
 /**
  * POST /api/v1/users/register
@@ -66,13 +73,11 @@ const logoutUser = asyncHandler(async (req, res) => {
 
 /**
  * POST /api/v1/users/refresh-token
- * Uses the refreshToken cookie (or body.refreshToken) to issue new tokens.
+ * Uses the refreshToken cookie to issue new tokens.
  */
 const refreshAccessToken = asyncHandler(async (req, res) => {
   assertAuthConfigured();
-  const session = await refreshSession(
-    req.cookies?.refreshToken || req.body?.refreshToken
-  );
+  const session = await refreshSession(req.cookies?.refreshToken);
   return sendSession(res, 200, session, "Access token refreshed");
 });
 
