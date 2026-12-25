@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /** Tabs over the seller's orders. tabs: [{ status, label }] */
 const OrderStatusTabs = ({ tabs, current, onSelect }) => (
@@ -13,7 +13,7 @@ const OrderStatusTabs = ({ tabs, current, onSelect }) => (
         type="button"
         onClick={() => onSelect(status)}
         aria-current={status === current ? "page" : undefined}
-        className={cn(
+        className={joinClassNames(
           "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
           status === current
             ? "border-brand-600 text-ink-900"

@@ -3,8 +3,8 @@ import { NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { FiShoppingBag } from "react-icons/fi";
 
-import { cn } from "../../utils/cn";
-import { isSeller } from "../../utils/roles";
+import { joinClassNames } from "../../utils/joinClassNames";
+import { isSeller } from "../../utils/userRoles";
 
 /**
  * Navbar link: "Become a Seller" for shoppers and guests,
@@ -20,7 +20,7 @@ const SellerLink = () => {
       to={seller ? "/seller" : "/seller/register"}
       aria-label={label}
       className={({ isActive }) =>
-        cn(
+        joinClassNames(
           "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-ink-600 transition-colors duration-150 hover:bg-ink-50 hover:text-ink-900",
           isActive && "text-ink-900",
         )

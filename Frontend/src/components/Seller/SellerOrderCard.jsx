@@ -5,8 +5,8 @@ import { FiChevronRight } from "react-icons/fi";
 import OrderStatusBadge from "../Orders/OrderStatusBadge";
 import OrderThumbnails from "../Orders/OrderThumbnails";
 import Card from "../ui/Card";
-import NextStatusButton from "./NextStatusButton";
-import { formatCount, formatCurrency } from "../../utils/format";
+import UpdateStatusButton from "./UpdateStatusButton";
+import { formatCount, formatCurrency } from "../../utils/formatters";
 import { formatOrderDate, shortOrderId } from "../../utils/orderStatus";
 
 /**
@@ -45,7 +45,7 @@ const SellerOrderCard = ({ order, onUpdated }) => {
         <FiChevronRight className="hidden h-5 w-5 shrink-0 text-ink-400 sm:block" />
       </Link>
       <div className="flex shrink-0 sm:w-44 sm:justify-end">
-        <NextStatusButton
+        <UpdateStatusButton
           orderId={order.id}
           nextStatus={order.nextStatus}
           onUpdated={onUpdated}

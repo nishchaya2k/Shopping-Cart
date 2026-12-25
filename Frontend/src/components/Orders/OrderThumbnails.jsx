@@ -1,5 +1,5 @@
 import React from "react";
-import ProductThumb from "../ui/ProductThumb";
+import ProductThumbnail from "../Product/ProductThumbnail";
 
 const MAX_THUMBNAILS = 4;
 
@@ -7,7 +7,7 @@ const MAX_THUMBNAILS = 4;
 const OrderThumbnails = ({ items }) => (
   <div className="mt-3 flex gap-2">
     {items.slice(0, MAX_THUMBNAILS).map((item) => (
-      <ProductThumb
+      <ProductThumbnail
         key={item.product}
         src={item.image}
         alt={item.title}

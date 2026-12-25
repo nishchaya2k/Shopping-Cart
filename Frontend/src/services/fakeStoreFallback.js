@@ -18,22 +18,22 @@ const FAKE_STORE_URL = "https://fakestoreapi.com/products";
 const DISCOUNT_BUCKETS = [0, 0, 0, 10, 15, 20, 25, 30];
 const LOW_STOCK_THRESHOLD = 5;
 
-const stockFor = (id) => {
+const getFakeStock = (id) => {
   const bucket = id % 10;
   if (bucket === 0) return 0;
   if (bucket === 1 || bucket === 4) return 3;
   return 20 + ((id * 7) % 30);
 };
 
-const stockStatusFor = (stock) => {
+const getStockStatus = (stock) => {
   if (stock <= 0) return "out_of_stock";
   if (stock <= LOW_STOCK_THRESHOLD) return "low_stock";
   return "in_stock";
 };
 
-const toProduct = (item) => {
+const convertToProduct = (item) => {
   const discount = DISCOUNT_BUCKETS[item.id % DISCOUNT_BUCKETS.length];
-  const stock = stockFor(item.id);
+  const stock = getFakeStock(item.id);
   return {
     id: String(item.id),
     title: item.title,
@@ -46,7 +46,7 @@ const toProduct = (item) => {
     category: item.category,
     image: item.image,
     stock,
-    stockStatus: stockStatusFor(stock),
+    stockStatus: getStockStatus(stock),
     rating: {
       rate: item.rating?.rate ?? 0,
       count: item.rating?.count ?? 0,
@@ -64,7 +64,7 @@ const SORTERS = {
   "name-asc": (a, b) => a.title.localeCompare(b.title),
 };
 
-const notFound = (message) => {
+const createNotFoundError = (message) => {
   const error = new Error(message);
   error.status = 404;
   return error;
@@ -76,7 +76,7 @@ const getAllProducts = () => {
   if (!productsPromise) {
     productsPromise = axios
       .get(FAKE_STORE_URL)
-      .then(({ data }) => data.map(toProduct))
+      .then(({ data }) => data.map(convertToProduct))
       .catch((err) => {
         productsPromise = null; // allow a retry next time
         throw err;
@@ -88,7 +88,7 @@ const getAllProducts = () => {
 const listProducts = (all, params) => {
   const categories = String(params.category ?? "")
     .split(",")
-    .map((c) => c.trim().toLowerCase())
+    .map((name) => name.trim().toLowerCase())
     .filter(Boolean);
   const ids = String(params.ids ?? "")
     .split(",")
@@ -96,18 +96,20 @@ const listProducts = (all, params) => {
     .filter(Boolean);
   const min = params.minPrice !== undefined ? Number(params.minPrice) : null;
   const max = params.maxPrice !== undefined ? Number(params.maxPrice) : null;
-  const q = String(params.q ?? "")
+  const searchText = String(params.q ?? "")
     .trim()
     .toLowerCase();
 
-  const filtered = all.filter((p) => {
-    if (ids.length && !ids.includes(p.id)) return false;
-    if (categories.length && !categories.includes(p.category)) return false;
-    if (min !== null && p.price < min) return false;
-    if (max !== null && p.price > max) return false;
-    if (q) {
-      const text = `${p.title} ${p.description} ${p.category}`.toLowerCase();
-      if (!text.includes(q)) return false;
+  const filtered = all.filter((product) => {
+    if (ids.length && !ids.includes(product.id)) return false;
+    if (categories.length && !categories.includes(product.category))
+      return false;
+    if (min !== null && product.price < min) return false;
+    if (max !== null && product.price > max) return false;
+    if (searchText) {
+      const text =
+        `${product.title} ${product.description} ${product.category}`.toLowerCase();
+      if (!text.includes(searchText)) return false;
     }
     return true;
   });
@@ -132,8 +134,8 @@ const listProducts = (all, params) => {
 
 const listCategories = (all) => {
   const counts = {};
-  all.forEach((p) => {
-    counts[p.category] = (counts[p.category] ?? 0) + 1;
+  all.forEach((product) => {
+    counts[product.category] = (counts[product.category] ?? 0) + 1;
   });
   return Object.keys(counts)
     .sort()
@@ -154,18 +156,21 @@ export const fetchFromFakeStore = async (endpoint, params = {}) => {
   if (resource === "products") {
     if (!id) return listProducts(all, params);
 
-    const product = all.find((p) => p.id === String(id));
-    if (!product) throw notFound("Product not found");
+    const product = all.find((item) => item.id === String(id));
+    if (!product) throw createNotFoundError("Product not found");
     if (!sub) return product;
 
     if (sub === "related") {
       const limit = Math.min(20, Math.max(1, Number(params.limit) || 8));
       return all
-        .filter((p) => p.category === product.category && p.id !== product.id)
+        .filter(
+          (item) =>
+            item.category === product.category && item.id !== product.id,
+        )
         .sort(SORTERS["rating-desc"])
         .slice(0, limit);
     }
   }
 
-  throw notFound(`Route not found: ${endpoint}`);
+  throw createNotFoundError(`Route not found: ${endpoint}`);
 };

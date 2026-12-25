@@ -4,7 +4,7 @@ import {
   getDiscountPercent,
   isBestseller,
   isNewArrival,
-} from "../../utils/productMeta";
+} from "../../utils/productHelpers";
 
 /** "−20%", "New" and "Bestseller" badges, whichever apply. */
 const ProductBadges = ({ product }) => {

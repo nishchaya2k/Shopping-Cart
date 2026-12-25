@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /** The card's picture, with a shimmer until it has loaded. */
 const ProductCardImage = ({ src, alt }) => {
@@ -12,7 +12,7 @@ const ProductCardImage = ({ src, alt }) => {
         alt={alt}
         loading="lazy"
         onLoad={() => setLoaded(true)}
-        className={cn(
+        className={joinClassNames(
           "absolute inset-0 m-auto h-[76%] w-[76%] object-contain mix-blend-multiply",
           "transition-transform duration-300 ease-out will-change-transform",
           "group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",

@@ -2,35 +2,35 @@ import React, { useState } from "react";
 import { FiHeart, FiMenu, FiShoppingCart, FiX } from "react-icons/fi";
 
 import AccountMenu from "./AccountMenu";
-import CountLink from "./CountLink";
+import HeaderIconLink from "./HeaderIconLink";
 import Logo from "./Logo";
-import { DesktopNav, MobileNav } from "./PrimaryNav";
+import { DesktopNav, MobileNav } from "./NavLinks";
 import SearchBar from "./SearchBar";
 import SellerLink from "./SellerLink";
 import IconButton from "../ui/IconButton";
-import { PRIMARY_NAV } from "../../config/navigation";
+import { NAV_LINKS } from "../../config/navigation";
 import useCart from "../../hooks/useCart";
 import useScrollPosition from "../../hooks/useScrollPosition";
-import useSearchBox from "../../hooks/useSearchBox";
+import useSearch from "../../hooks/useSearch";
 import useWishlist from "../../hooks/useWishlist";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
-const HAS_NAV_LINKS = PRIMARY_NAV.length > 0;
+const HAS_NAV_LINKS = NAV_LINKS.length > 0;
 
 /**
  * Sticky top navbar: logo, optional primary links, search, actions.
- * Primary links come from `PRIMARY_NAV` in `config/navigation.js` (empty = hidden).
+ * Primary links come from `NAV_LINKS` in `config/navigation.js` (empty = hidden).
  */
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const scrolled = useScrollPosition(8);
-  const search = useSearchBox();
+  const search = useSearch();
   const { count: cartCount } = useCart();
   const { count: wishlistCount } = useWishlist();
 
   return (
     <header
-      className={cn(
+      className={joinClassNames(
         "sticky top-0 z-40 w-full bg-white/85 backdrop-blur-xl",
         "border-b transition-[box-shadow,border-color] duration-200 ease-smooth",
         scrolled
@@ -45,7 +45,7 @@ const Navbar = () => {
             {HAS_NAV_LINKS ? (
               <IconButton
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
-                onClick={() => setMobileOpen((v) => !v)}
+                onClick={() => setMobileOpen((isOpen) => !isOpen)}
                 className="shrink-0 md:hidden"
               >
                 {mobileOpen ? (
@@ -77,13 +77,13 @@ const Navbar = () => {
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <SellerLink />
-            <CountLink
+            <HeaderIconLink
               to="/wishlist"
               label={`Wishlist, ${wishlistCount} saved`}
               icon={FiHeart}
               count={wishlistCount}
             />
-            <CountLink
+            <HeaderIconLink
               to="/cart"
               label={`Cart, ${cartCount} items`}
               icon={FiShoppingCart}

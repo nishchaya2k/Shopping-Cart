@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const QUICK_CATEGORY_COUNT = 4;
 
@@ -8,7 +8,7 @@ const CategoryPill = ({ label, active, onClick }) => (
     type="button"
     onClick={onClick}
     aria-pressed={active}
-    className={cn(
+    className={joinClassNames(
       "inline-flex h-8 items-center rounded-full px-3.5 text-xs font-medium active:scale-[0.98] duration-150",
       active
         ? "bg-ink-900 text-white shadow-xs transition-transform"

@@ -1,5 +1,9 @@
 import axios from "axios";
-import { clearAccessToken, getAccessToken, setAccessToken } from "./authToken";
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from "./tokenStorage";
 import { BASE_URL } from "../config/api";
 
 export const SESSION_EXPIRED =
@@ -17,7 +21,7 @@ export const onSessionExpired = (listener) => {
 const oneAtATime = (task) =>
   navigator.locks ? navigator.locks.request("refresh-session", task) : task();
 
-const renew = async (expiredToken) => {
+const renewAccessToken = async (expiredToken) => {
   // Another request or tab already renewed (or ended) the session
   const current = getAccessToken();
   if (current !== expiredToken) return Boolean(current);
@@ -45,4 +49,4 @@ const renew = async (expiredToken) => {
  * Returns true if there is a working token to try again with.
  */
 export const refreshSession = (expiredToken) =>
-  oneAtATime(() => renew(expiredToken));
+  oneAtATime(() => renewAccessToken(expiredToken));

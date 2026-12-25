@@ -17,7 +17,7 @@ const PasswordInput = (props) => {
       rightElement={
         <button
           type="button"
-          onClick={() => setVisible((v) => !v)}
+          onClick={() => setVisible((isVisible) => !isVisible)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-500 hover:bg-ink-50 hover:text-ink-800"

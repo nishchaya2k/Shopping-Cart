@@ -1,6 +1,6 @@
 import React from "react";
 import { FiCheck, FiChevronDown } from "react-icons/fi";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 import { DEFAULT_SORT, SORT_OPTIONS } from "../../config/sortOptions";
 import useDropdown from "../../hooks/useDropdown";
 
@@ -23,7 +23,7 @@ const SortSelect = ({ value = DEFAULT_SORT, onChange }) => {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={toggle}
-        className={cn(
+        className={joinClassNames(
           "inline-flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 text-sm font-medium",
           "transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out active:scale-[0.99]",
           "sm:min-w-[200px]",
@@ -41,7 +41,7 @@ const SortSelect = ({ value = DEFAULT_SORT, onChange }) => {
         </span>
         <FiChevronDown
           aria-hidden
-          className={cn(
+          className={joinClassNames(
             "h-4 w-4 text-ink-400 transition-transform duration-200 ease-smooth",
             open ? "rotate-180" : "rotate-0",
           )}
@@ -63,7 +63,7 @@ const SortSelect = ({ value = DEFAULT_SORT, onChange }) => {
                   role="option"
                   aria-selected={selected}
                   onClick={() => onSelect(option)}
-                  className={cn(
+                  className={joinClassNames(
                     "flex w-full min-h-[40px] items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors duration-150",
                     selected
                       ? "bg-brand-50/70 text-ink-900"

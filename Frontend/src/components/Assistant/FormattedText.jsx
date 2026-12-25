@@ -2,13 +2,13 @@ import React from "react";
 
 // **bold** inside a line
 const renderInline = (text) =>
-  text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+  text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
-      <strong key={i} className="font-semibold text-ink-900">
+      <strong key={index} className="font-semibold text-ink-900">
         {part.slice(2, -2)}
       </strong>
     ) : (
-      <React.Fragment key={i}>{part}</React.Fragment>
+      <React.Fragment key={index}>{part}</React.Fragment>
     ),
   );
 
@@ -41,8 +41,8 @@ const FormattedText = ({ text }) => {
       {blocks.map((block) =>
         block.type === "list" ? (
           <ul key={block.key} className="list-disc space-y-1 pl-5">
-            {block.items.map((itemText, i) => (
-              <li key={i}>{renderInline(itemText)}</li>
+            {block.items.map((itemText, index) => (
+              <li key={index}>{renderInline(itemText)}</li>
             ))}
           </ul>
         ) : (

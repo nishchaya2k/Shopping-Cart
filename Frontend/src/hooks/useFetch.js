@@ -34,9 +34,9 @@ const useFetch = (endpoint, params) => {
     setStatus(null);
 
     fetchDataFromApi(endpoint, JSON.parse(paramsKey), controller.signal)
-      .then((res) => {
+      .then((response) => {
         if (controller.signal.aborted) return;
-        setData(res);
+        setData(response);
         setLoading(false);
       })
       .catch((err) => {

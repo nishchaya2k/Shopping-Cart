@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const VARIANT_CLASSES = {
   solid: "bg-ink-900 text-white hover:bg-ink-800",
@@ -40,7 +40,7 @@ const IconButton = React.forwardRef(function IconButton(
       ref={ref}
       type={type}
       aria-label={ariaLabel}
-      className={cn(
+      className={joinClassNames(
         "inline-flex items-center justify-center transition-[background-color,color,transform,box-shadow] duration-200 ease-smooth active:scale-[0.97] motion-reduce:active:scale-100",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/45 focus-visible:ring-offset-2",
         "disabled:cursor-not-allowed disabled:opacity-50",

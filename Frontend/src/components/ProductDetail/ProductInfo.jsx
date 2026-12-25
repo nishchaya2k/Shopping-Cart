@@ -4,7 +4,7 @@ import RatingStars from "../Product/RatingStars";
 import StockLabel from "../Product/StockLabel";
 import PurchaseActions from "./PurchaseActions";
 import ShareButtons from "./ShareButtons";
-import { formatCategoryLabel } from "../../utils/format";
+import { formatCategoryLabel } from "../../utils/formatters";
 
 const InfoRow = ({ label, children }) => (
   <div className="flex items-center gap-2 text-sm">

@@ -5,7 +5,7 @@ import FormattedText from "./FormattedText";
 import AssistantProductCard from "./AssistantProductCard";
 import AssistantCartCard from "./AssistantCartCard";
 import AssistantOrderCard from "./AssistantOrderCard";
-import AddToCartProposal from "./AddToCartProposal";
+import AssistantAddToCartCard from "./AssistantAddToCartCard";
 
 const PRODUCTS_SHOWN_AT_FIRST = 4;
 
@@ -51,7 +51,7 @@ const Display = ({ display, onOpen, onResolve }) => {
         </div>
       );
     case "proposal":
-      return <AddToCartProposal display={display} onResolve={onResolve} />;
+      return <AssistantAddToCartCard display={display} onResolve={onResolve} />;
     default:
       return null;
   }

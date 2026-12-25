@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import * as cartApi from "../../services/cartApi";
 import { clearGuestCart, loadGuestCart } from "../../services/cartStorage";
-import { quantityError } from "../../utils/cartLimits";
+import { getQuantityError } from "../../utils/cartLimits";
 
 /**
  * state.cart.cart is a list of { item: product, quantity }.
@@ -12,7 +12,7 @@ import { quantityError } from "../../utils/cartLimits";
  */
 
 // Server returns [{ product, quantity }]; we keep [{ item, quantity }]
-const fromServer = (serverCart) =>
+const convertServerCart = (serverCart) =>
   serverCart.items.map(({ product, quantity }) => ({
     item: product,
     quantity,
@@ -29,7 +29,7 @@ const findQuantity = (getState, productId) =>
 export const addToCart = createAsyncThunk(
   "cart/add",
   async ({ product, quantity = 1 }, { getState, rejectWithValue }) => {
-    const error = quantityError(
+    const error = getQuantityError(
       product,
       findQuantity(getState, product.id) + quantity,
     );
@@ -47,7 +47,7 @@ export const addToCart = createAsyncThunk(
 export const setQuantity = createAsyncThunk(
   "cart/setQuantity",
   async ({ product, quantity }, { getState, rejectWithValue }) => {
-    const error = quantityError(product, quantity);
+    const error = getQuantityError(product, quantity);
     if (error) return rejectWithValue(error);
 
     if (!isSignedIn(getState)) return { local: "set", product, quantity };
@@ -97,12 +97,12 @@ export const mergeGuestCart = createAsyncThunk(
 // One handler for every thunk result: server cart, or a local change
 const applyResult = (state, { payload }) => {
   if (payload.server) {
-    state.cart = fromServer(payload.server);
+    state.cart = convertServerCart(payload.server);
     return;
   }
 
   const { local, product, quantity } = payload;
-  const entry = state.cart.find((e) => e.item.id === product.id);
+  const entry = state.cart.find((cartItem) => cartItem.item.id === product.id);
 
   if (local === "add") {
     if (entry) entry.quantity += quantity;
@@ -111,7 +111,9 @@ const applyResult = (state, { payload }) => {
     entry.quantity = quantity;
   }
   if (local === "remove" || (local === "set" && quantity === 0)) {
-    state.cart = state.cart.filter((e) => e.item.id !== product.id);
+    state.cart = state.cart.filter(
+      (cartItem) => cartItem.item.id !== product.id,
+    );
   }
 };
 

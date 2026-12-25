@@ -17,8 +17,8 @@ const ProductCardSkeleton = () => (
       <Skeleton className="h-4 w-full max-w-[92%]" />
       <Skeleton className="h-4 w-3/5" />
       <div className="flex gap-1 pt-0.5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-3 w-3" rounded="rounded-sm" />
+        {Array.from({ length: 5 }).map((_, index) => (
+          <Skeleton key={index} className="h-3 w-3" rounded="rounded-sm" />
         ))}
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-ink-100 pt-3">

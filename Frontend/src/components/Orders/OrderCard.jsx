@@ -5,7 +5,7 @@ import { FiChevronRight } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderThumbnails from "./OrderThumbnails";
 import Card from "../ui/Card";
-import { formatCount, formatCurrency } from "../../utils/format";
+import { formatCount, formatCurrency } from "../../utils/formatters";
 import { formatOrderDate, shortOrderId } from "../../utils/orderStatus";
 
 /** One row on the My Orders page. Links to the order details. */

@@ -1,7 +1,7 @@
 import React from "react";
 import ProductCard from "./ProductCard";
 import ProductCardSkeleton from "./ProductCardSkeleton";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const GRID_CLASS =
   "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4 md:gap-5 lg:grid-cols-3 xl:grid-cols-4";
@@ -16,10 +16,10 @@ const ProductGrid = ({
   skeletonCount = 8,
   className,
 }) => (
-  <div className={cn(GRID_CLASS, !loading && className)}>
+  <div className={joinClassNames(GRID_CLASS, !loading && className)}>
     {loading
-      ? Array.from({ length: skeletonCount }, (_, i) => (
-          <ProductCardSkeleton key={i} />
+      ? Array.from({ length: skeletonCount }, (_, index) => (
+          <ProductCardSkeleton key={index} />
         ))
       : products.map((product) => (
           <ProductCard key={product.id} product={product} />

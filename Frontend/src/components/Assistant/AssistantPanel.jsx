@@ -1,12 +1,12 @@
 import React from "react";
 import { FiRefreshCw, FiX } from "react-icons/fi";
 
-import AssistantComposer from "./AssistantComposer";
-import AssistantMessages from "./AssistantMessages";
+import AssistantInput from "./AssistantInput";
+import AssistantMessageList from "./AssistantMessageList";
 import AssistantSignIn from "./AssistantSignIn";
 import IconButton from "../ui/IconButton";
 import useEscapeKey from "../../hooks/useEscapeKey";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const PHONE_SCREEN = "(max-width: 639px)";
 
@@ -29,7 +29,7 @@ const AssistantPanel = ({ signedIn, chat, draft, onDraftChange, onClose }) => {
     <section
       role="dialog"
       aria-label="Shopping assistant"
-      className={cn(
+      className={joinClassNames(
         "fixed inset-0 z-50 flex flex-col bg-white animate-slide-in-up",
         "sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[min(640px,calc(100vh-2.5rem))] sm:w-[400px] sm:rounded-2xl sm:border sm:border-ink-200 sm:shadow-card-hover",
       )}
@@ -62,12 +62,12 @@ const AssistantPanel = ({ signedIn, chat, draft, onDraftChange, onClose }) => {
 
       {signedIn ? (
         <>
-          <AssistantMessages
+          <AssistantMessageList
             chat={chat}
             onSuggestion={send}
             onOpenLink={onOpenLink}
           />
-          <AssistantComposer
+          <AssistantInput
             value={draft}
             onChange={onDraftChange}
             onSend={() => send(draft)}

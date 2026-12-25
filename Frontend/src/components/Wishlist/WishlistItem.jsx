@@ -2,12 +2,12 @@ import React from "react";
 import { toast } from "react-hot-toast";
 import { FiHeart } from "react-icons/fi";
 
-import ProductLine from "../Product/ProductLine";
+import ProductRow from "../Product/ProductRow";
 import IconButton from "../ui/IconButton";
 import Button from "../ui/Button";
 import useCart from "../../hooks/useCart";
 import useWishlist from "../../hooks/useWishlist";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 
 /** One saved product on the Wishlist page. */
 const WishlistItem = ({ product }) => {
@@ -30,7 +30,7 @@ const WishlistItem = ({ product }) => {
   );
 
   return (
-    <ProductLine
+    <ProductRow
       product={product}
       actions={
         <>
@@ -51,7 +51,7 @@ const WishlistItem = ({ product }) => {
     >
       {/* On phones the button sits under the title instead */}
       <div className="mt-1 sm:hidden">{addButton}</div>
-    </ProductLine>
+    </ProductRow>
   );
 };
 

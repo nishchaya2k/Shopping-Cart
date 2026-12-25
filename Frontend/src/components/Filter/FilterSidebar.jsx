@@ -4,7 +4,7 @@ import PriceRangeFilter from "./PriceRangeFilter";
 import FilterSection from "./FilterSection";
 import Button from "../ui/Button";
 import { isDefaultPriceRange } from "../../config/priceRange";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Composed filter sidebar. Layout-agnostic — the parent decides whether to
@@ -26,7 +26,10 @@ const FilterSidebar = ({
       : "p-0";
 
   return (
-    <aside aria-label="Filters" className={cn(wrapperClass, className)}>
+    <aside
+      aria-label="Filters"
+      className={joinClassNames(wrapperClass, className)}
+    >
       <div className="flex items-center justify-between border-b border-ink-100 pb-3">
         <h2 className="text-sm font-semibold tracking-tight text-ink-900">
           Filters

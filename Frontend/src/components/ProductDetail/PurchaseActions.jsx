@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import { FiCheck, FiShoppingBag } from "react-icons/fi";
 
 import Button from "../ui/Button";
-import QuantityStepper from "../ui/QuantityStepper";
+import QuantitySelector from "../ui/QuantitySelector";
 import WishlistButton from "../Wishlist/WishlistButton";
 import useProductActions from "../../hooks/useProductActions";
-import { maxAllowed } from "../../utils/cartLimits";
+import { getMaxQuantity } from "../../utils/cartLimits";
 
 /** Quantity, add to / remove from cart, and the wishlist heart. */
 const PurchaseActions = ({ product }) => {
@@ -26,10 +26,10 @@ const PurchaseActions = ({ product }) => {
 
   return (
     <div className="mt-7 flex items-stretch gap-3">
-      <QuantityStepper
+      <QuantitySelector
         value={quantity}
         onChange={setQuantity}
-        max={Math.max(1, maxAllowed(product))}
+        max={Math.max(1, getMaxQuantity(product))}
         disabled={outOfStock || inCart}
       />
       <Button

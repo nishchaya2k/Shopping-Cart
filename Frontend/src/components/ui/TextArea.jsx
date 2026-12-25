@@ -1,9 +1,9 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /** Labelled multi-line text box, styled like Input. */
 const TextArea = ({ id, label, className, rows = 4, ...rest }) => (
-  <div className={cn("flex flex-col gap-1.5", className)}>
+  <div className={joinClassNames("flex flex-col gap-1.5", className)}>
     <label htmlFor={id} className="text-sm font-medium text-ink-800">
       {label}
     </label>

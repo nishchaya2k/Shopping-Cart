@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { FiSearch, FiX } from "react-icons/fi";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const IS_APPLE = /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT = IS_APPLE ? "⌘K" : "Ctrl K";
@@ -23,7 +23,7 @@ const useSearchShortcut = (inputRef) => {
   }, [inputRef]);
 };
 
-/** Navbar search input. See useSearchBox for what typing and Enter do. */
+/** Navbar search input. See useSearch for what typing and Enter do. */
 const SearchBar = ({
   value,
   onChange,
@@ -42,7 +42,7 @@ const SearchBar = ({
     <form role="search" onSubmit={handleSubmit}>
       <label
         htmlFor={inputId}
-        className={cn(
+        className={joinClassNames(
           "group relative flex h-10 w-full items-center rounded-lg bg-ink-50 ring-1 ring-inset ring-ink-200/70 transition-[background-color,box-shadow,ring-color] duration-200 ease-out",
           "hover:bg-ink-100/90 hover:ring-ink-200",
           /* Inset ring matches border-radius — no square “offset” box */
@@ -58,7 +58,7 @@ const SearchBar = ({
           id={inputId}
           type="search"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder="Search products, categories…"
           className="min-w-0 flex-1 rounded-md bg-transparent py-2 pl-2.5 pr-2 text-sm text-ink-800 placeholder:text-ink-400 focus:outline-none focus-visible:ring-0"
         />

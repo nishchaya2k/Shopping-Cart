@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Generic shimmer skeleton block.
@@ -13,7 +13,11 @@ const Skeleton = ({
   as: Tag = "div",
   ...rest
 }) => (
-  <Tag aria-hidden className={cn("skeleton", rounded, className)} {...rest} />
+  <Tag
+    aria-hidden
+    className={joinClassNames("skeleton", rounded, className)}
+    {...rest}
+  />
 );
 
 export default Skeleton;

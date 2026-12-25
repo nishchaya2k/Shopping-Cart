@@ -108,8 +108,8 @@ const ProductForm = ({ product, onSubmit, submitLabel }) => {
         onChange={onChange}
       />
       <datalist id="category-options">
-        {categories.map((c) => (
-          <option key={c.value} value={c.value} />
+        {categories.map((category) => (
+          <option key={category.value} value={category.value} />
         ))}
       </datalist>
 

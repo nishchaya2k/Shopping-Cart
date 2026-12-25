@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import useFetch from "./useFetch";
-import { formatCategoryLabel } from "../utils/format";
+import { formatCategoryLabel } from "../utils/formatters";
 
 /**
  * Categories from the API, shaped for the filter UI:
@@ -11,11 +11,11 @@ const useCategories = () => {
 
   const categories = useMemo(
     () =>
-      (data ?? []).map((c) => ({
-        id: c.name.replace(/[^a-z0-9]+/gi, "-"),
-        label: formatCategoryLabel(c.name),
-        value: c.name,
-        count: c.count,
+      (data ?? []).map((category) => ({
+        id: category.name.replace(/[^a-z0-9]+/gi, "-"),
+        label: formatCategoryLabel(category.name),
+        value: category.name,
+        count: category.count,
       })),
     [data],
   );

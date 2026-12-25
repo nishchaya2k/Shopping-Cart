@@ -1,6 +1,6 @@
 import React from "react";
 import { FaCheck } from "react-icons/fa";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Custom-styled checkbox built on a real `<input type="checkbox">`
@@ -25,7 +25,7 @@ const Checkbox = ({
 }) => (
   <label
     htmlFor={id}
-    className={cn(
+    className={joinClassNames(
       "group flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
       "transition-colors duration-150 hover:bg-ink-50/90",
       disabled && "pointer-events-none opacity-50",

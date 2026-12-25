@@ -2,10 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { FiStar } from "react-icons/fi";
 
-import ProductThumb from "../ui/ProductThumb";
+import ProductThumbnail from "../Product/ProductThumbnail";
 import Badge from "../ui/Badge";
-import { formatCurrency } from "../../utils/format";
-import { getStockState } from "../../utils/productMeta";
+import { formatCurrency } from "../../utils/formatters";
+import { getStockState } from "../../utils/productHelpers";
 
 /** A product in the chat: picture, name, price, rating. Opens the product. */
 const AssistantProductCard = ({ product, onOpen }) => {
@@ -16,7 +16,7 @@ const AssistantProductCard = ({ product, onOpen }) => {
       onClick={onOpen}
       className="flex items-center gap-3 rounded-xl border border-ink-200 bg-white p-2.5 transition-colors hover:border-ink-300 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/45"
     >
-      <ProductThumb src={product.image} alt="" size="sm" />
+      <ProductThumbnail src={product.image} alt="" size="sm" />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[13px] font-medium leading-snug text-ink-900">
           {product.title}

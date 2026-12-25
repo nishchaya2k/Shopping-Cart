@@ -1,7 +1,7 @@
 import React from "react";
-import { cn } from "../../utils/cn";
-import { formatCurrency } from "../../utils/format";
-import { getOriginalPrice } from "../../utils/productMeta";
+import { joinClassNames } from "../../utils/joinClassNames";
+import { formatCurrency } from "../../utils/formatters";
+import { getOriginalPrice } from "../../utils/productHelpers";
 
 const SIZES = {
   sm: {
@@ -15,16 +15,30 @@ const SIZES = {
 /** The price, with the original price struck through if it's discounted. */
 const ProductPrice = ({ product, size = "sm", className }) => {
   const originalPrice = getOriginalPrice(product);
-  const s = SIZES[size];
+  const sizeClasses = SIZES[size];
 
   return (
-    <div className={cn("flex items-baseline", s.box, className)}>
-      <span className={cn("tracking-tight text-ink-900 tabular-nums", s.price)}>
+    <div
+      className={joinClassNames(
+        "flex items-baseline",
+        sizeClasses.box,
+        className,
+      )}
+    >
+      <span
+        className={joinClassNames(
+          "tracking-tight text-ink-900 tabular-nums",
+          sizeClasses.price,
+        )}
+      >
         {formatCurrency(product.price)}
       </span>
       {originalPrice && (
         <span
-          className={cn("text-ink-400 line-through tabular-nums", s.original)}
+          className={joinClassNames(
+            "text-ink-400 line-through tabular-nums",
+            sizeClasses.original,
+          )}
         >
           {formatCurrency(originalPrice)}
         </span>

@@ -3,17 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 
 import ProductBadges from "./ProductBadges";
-import { AddButton, QuickAddButton } from "./ProductCardCartButtons";
+import { AddToCartButton, QuickAddButton } from "./AddToCartButtons";
 import ProductCardImage from "./ProductCardImage";
 import ProductPrice from "./ProductPrice";
 import RatingStars from "./RatingStars";
 import StockLabel from "./StockLabel";
 import WishlistButton from "../Wishlist/WishlistButton";
 import useProductActions from "../../hooks/useProductActions";
-import { shipsFree } from "../../utils/cartTotals";
-import { cn } from "../../utils/cn";
-import { formatCategoryLabel, truncate } from "../../utils/format";
-import { isOutOfStock } from "../../utils/productMeta";
+import { hasFreeShipping } from "../../utils/cartTotals";
+import { joinClassNames } from "../../utils/joinClassNames";
+import { formatCategoryLabel, truncate } from "../../utils/formatters";
+import { isOutOfStock } from "../../utils/productHelpers";
 
 /**
  * Product card — layout is flex column with `mt-auto` footer so every card
@@ -56,7 +56,7 @@ const ProductCard = ({ product }) => {
       aria-label={product.title}
       onClick={openProduct}
       onKeyDown={onKeyDown}
-      className={cn(
+      className={joinClassNames(
         "group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-white",
         "border border-ink-200/70 shadow-card",
         "transition-[transform,box-shadow,border-color] duration-200 ease-out",
@@ -121,13 +121,13 @@ const ProductCard = ({ product }) => {
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-ink-100 pt-3">
           <div className="min-w-0 flex-1">
             <ProductPrice product={product} />
-            {shipsFree(product) && !isOutOfStock(product) && (
+            {hasFreeShipping(product) && !isOutOfStock(product) && (
               <span className="mt-0.5 block text-[10px] font-medium leading-none text-ink-400">
                 Free shipping
               </span>
             )}
           </div>
-          <AddButton {...cartButtonProps} />
+          <AddToCartButton {...cartButtonProps} />
         </div>
       </div>
     </article>

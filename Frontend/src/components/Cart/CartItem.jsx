@@ -2,12 +2,12 @@ import React from "react";
 import { toast } from "react-hot-toast";
 import { FiTrash2 } from "react-icons/fi";
 
-import ProductLine from "../Product/ProductLine";
+import ProductRow from "../Product/ProductRow";
 import IconButton from "../ui/IconButton";
-import QuantityStepper from "../ui/QuantityStepper";
+import QuantitySelector from "../ui/QuantitySelector";
 import useCart from "../../hooks/useCart";
-import { maxAllowed } from "../../utils/cartLimits";
-import { formatCurrency } from "../../utils/format";
+import { getMaxQuantity } from "../../utils/cartLimits";
+import { formatCurrency } from "../../utils/formatters";
 
 /** One row on the Cart page: product, quantity, line price, remove. */
 const CartItem = ({ product, quantity }) => {
@@ -18,7 +18,7 @@ const CartItem = ({ product, quantity }) => {
   };
 
   return (
-    <ProductLine
+    <ProductRow
       product={product}
       actions={
         <>
@@ -37,10 +37,10 @@ const CartItem = ({ product, quantity }) => {
       }
     >
       <div className="mt-1 flex items-center gap-3">
-        <QuantityStepper
+        <QuantitySelector
           size="sm"
           value={quantity}
-          max={Math.max(quantity, maxAllowed(product))}
+          max={Math.max(quantity, getMaxQuantity(product))}
           onChange={(next) => cart.setQuantity(product, next)}
           label={`quantity of ${product.title}`}
         />
@@ -50,7 +50,7 @@ const CartItem = ({ product, quantity }) => {
           </span>
         )}
       </div>
-    </ProductLine>
+    </ProductRow>
   );
 };
 

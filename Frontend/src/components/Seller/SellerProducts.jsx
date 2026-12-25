@@ -4,7 +4,7 @@ import { FiBox, FiPlus } from "react-icons/fi";
 
 import DashboardSection from "./DashboardSection";
 import SellerProductRow from "./SellerProductRow";
-import ProductLineList from "../Product/ProductLineList";
+import ProductRowList from "../Product/ProductRowList";
 import AsyncContent from "../ui/AsyncContent";
 import Button from "../ui/Button";
 import EmptyState from "../ui/EmptyState";
@@ -40,7 +40,7 @@ const SellerProducts = ({ request, onDelete }) => (
             <AddProductButton />
           </EmptyState>
         ) : (
-          <ProductLineList>
+          <ProductRowList>
             {products.map((product) => (
               <SellerProductRow
                 key={product.id}
@@ -48,7 +48,7 @@ const SellerProducts = ({ request, onDelete }) => (
                 onDelete={onDelete}
               />
             ))}
-          </ProductLineList>
+          </ProductRowList>
         )
       }
     </AsyncContent>

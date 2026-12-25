@@ -1,6 +1,6 @@
 import axios from "axios";
 import { fetchFromFakeStore } from "./fakeStoreFallback";
-import { getAccessToken } from "./authToken";
+import { getAccessToken } from "./tokenStorage";
 import { refreshSession, SESSION_EXPIRED } from "./session";
 import { API_URL, BASE_URL } from "../config/api";
 
@@ -50,7 +50,7 @@ const cleanParams = (params) =>
     ),
   );
 
-export const toError = (err) => {
+export const createApiError = (err) => {
   const error = new Error(
     err?.response?.data?.message ||
       err?.message ||
@@ -68,7 +68,7 @@ const fromFallback = async (endpoint, params) => {
   try {
     return await fetchFromFakeStore(endpoint, params);
   } catch (err) {
-    throw toError(err);
+    throw createApiError(err);
   }
 };
 
@@ -93,7 +93,7 @@ export const fetchDataFromApi = async (endpoint, params, signal) => {
     return data.data;
   } catch (err) {
     if (axios.isCancel(err)) throw err;
-    if (!isBackendFailure(err)) throw toError(err);
+    if (!isBackendFailure(err)) throw createApiError(err);
 
     console.warn(
       `Backend request failed (${err.message}), using fakestoreapi.com instead.`,
@@ -116,6 +116,6 @@ export const apiRequest = async (method, url, body, config = {}) => {
     if (!err.response) {
       throw new Error("Can't reach the server. Please try again later.");
     }
-    throw toError(err);
+    throw createApiError(err);
   }
 };

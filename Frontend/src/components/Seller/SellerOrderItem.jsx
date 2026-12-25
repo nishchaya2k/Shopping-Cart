@@ -1,8 +1,8 @@
 import React from "react";
-import NextStatusButton from "./NextStatusButton";
+import UpdateStatusButton from "./UpdateStatusButton";
 import OrderStatusBadge from "../Orders/OrderStatusBadge";
-import ProductThumb from "../ui/ProductThumb";
-import { formatCurrency } from "../../utils/format";
+import ProductThumbnail from "../Product/ProductThumbnail";
+import { formatCurrency } from "../../utils/formatters";
 import { formatOrderDate } from "../../utils/orderStatus";
 
 // "Shipped Dec 15, 2026" under an item, when there is a date to show
@@ -17,7 +17,7 @@ const SellerOrderItem = ({ orderId, item, onUpdated }) => {
   const dateText = itemDateText(item);
   return (
     <li className="flex flex-wrap items-center gap-3 py-4">
-      <ProductThumb src={item.image} alt={item.title} />
+      <ProductThumbnail src={item.image} alt={item.title} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-1 text-sm font-medium text-ink-900">
           {item.title}
@@ -30,7 +30,7 @@ const SellerOrderItem = ({ orderId, item, onUpdated }) => {
           {dateText && <span className="text-xs text-ink-500">{dateText}</span>}
         </div>
       </div>
-      <NextStatusButton
+      <UpdateStatusButton
         orderId={orderId}
         productId={item.product}
         nextStatus={item.nextStatus}

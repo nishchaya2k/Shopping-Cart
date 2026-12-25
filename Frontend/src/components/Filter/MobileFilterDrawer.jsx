@@ -5,7 +5,7 @@ import IconButton from "../ui/IconButton";
 import Button from "../ui/Button";
 import useBodyScrollLock from "../../hooks/useBodyScrollLock";
 import useEscapeKey from "../../hooks/useEscapeKey";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 /**
  * Slide-in (right edge) drawer that hosts the FilterSidebar on small viewports.
@@ -26,7 +26,7 @@ const MobileFilterDrawer = ({
 
   return (
     <div
-      className={cn(
+      className={joinClassNames(
         "fixed inset-0 z-50 lg:hidden",
         open ? "pointer-events-auto" : "pointer-events-none",
       )}
@@ -34,7 +34,7 @@ const MobileFilterDrawer = ({
     >
       <div
         onClick={onClose}
-        className={cn(
+        className={joinClassNames(
           "absolute inset-0 bg-ink-950/35 backdrop-blur-[2px] transition-opacity duration-200 ease-out",
           open ? "opacity-100" : "opacity-0",
         )}
@@ -43,7 +43,7 @@ const MobileFilterDrawer = ({
         role="dialog"
         aria-modal="true"
         aria-label="Filters"
-        className={cn(
+        className={joinClassNames(
           "absolute right-0 top-0 flex h-full w-full max-w-sm flex-col border-l border-ink-100/90 bg-white shadow-card-hover transition-transform duration-300 ease-smooth",
           open ? "translate-x-0" : "translate-x-full",
         )}

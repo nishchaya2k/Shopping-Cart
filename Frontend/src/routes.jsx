@@ -1,53 +1,53 @@
 import { lazy } from "react";
-import Home from "./pages/Home";
+import HomePage from "./pages/HomePage";
 
 /**
  * Every page and its URL. Home is in the main bundle because most visits
  * start there; the other pages are separate files, downloaded the first
  * time someone opens them.
  */
-const Cart = lazy(() => import("./pages/Cart"));
-const Checkout = lazy(() => import("./pages/Checkout"));
-const Login = lazy(() => import("./pages/Login"));
-const OrderDetail = lazy(() => import("./pages/OrderDetail"));
-const Orders = lazy(() => import("./pages/Orders"));
-const ProductDetail = lazy(() => import("./pages/ProductDetail"));
-const Register = lazy(() => import("./pages/Register"));
-const Wishlist = lazy(() => import("./pages/Wishlist"));
-const SellerDashboard = lazy(() => import("./pages/seller/SellerDashboard"));
-const SellerOrderDetail = lazy(
-  () => import("./pages/seller/SellerOrderDetail"),
+const CartPage = lazy(() => import("./pages/CartPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const WishlistPage = lazy(() => import("./pages/WishlistPage"));
+const SellerDashboardPage = lazy(() => import("./pages/SellerDashboardPage"));
+const SellerOrderDetailPage = lazy(
+  () => import("./pages/SellerOrderDetailPage"),
 );
-const SellerOrders = lazy(() => import("./pages/seller/SellerOrders"));
-const SellerProductForm = lazy(
-  () => import("./pages/seller/SellerProductForm"),
+const SellerOrdersPage = lazy(() => import("./pages/SellerOrdersPage"));
+const SellerProductFormPage = lazy(
+  () => import("./pages/SellerProductFormPage"),
 );
-const SellerRegister = lazy(() => import("./pages/seller/SellerRegister"));
+const SellerRegisterPage = lazy(() => import("./pages/SellerRegisterPage"));
 
 export const ROUTES = [
   // Shop (open to guests)
-  { path: "/", element: <Home /> },
-  { path: "/products/:id", element: <ProductDetail /> },
-  { path: "/cart", element: <Cart /> },
-  { path: "/wishlist", element: <Wishlist /> },
+  { path: "/", element: <HomePage /> },
+  { path: "/products/:id", element: <ProductDetailPage /> },
+  { path: "/cart", element: <CartPage /> },
+  { path: "/wishlist", element: <WishlistPage /> },
 
   // Account
-  { path: "/login", element: <Login /> },
-  { path: "/register", element: <Register /> },
+  { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
 
   // Buying (asks guests to sign in)
-  { path: "/checkout", element: <Checkout /> },
-  { path: "/orders", element: <Orders /> },
-  { path: "/orders/:orderId", element: <OrderDetail /> },
+  { path: "/checkout", element: <CheckoutPage /> },
+  { path: "/orders", element: <OrdersPage /> },
+  { path: "/orders/:orderId", element: <OrderDetailPage /> },
 
   // Selling
-  { path: "/seller/register", element: <SellerRegister /> },
-  { path: "/seller", element: <SellerDashboard /> },
-  { path: "/seller/products/new", element: <SellerProductForm /> },
+  { path: "/seller/register", element: <SellerRegisterPage /> },
+  { path: "/seller", element: <SellerDashboardPage /> },
+  { path: "/seller/products/new", element: <SellerProductFormPage /> },
   {
     path: "/seller/products/:productId/edit",
-    element: <SellerProductForm />,
+    element: <SellerProductFormPage />,
   },
-  { path: "/seller/orders", element: <SellerOrders /> },
-  { path: "/seller/orders/:orderId", element: <SellerOrderDetail /> },
+  { path: "/seller/orders", element: <SellerOrdersPage /> },
+  { path: "/seller/orders/:orderId", element: <SellerOrderDetailPage /> },
 ];

@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-import ProductThumb from "../ui/ProductThumb";
-import { formatCount, formatCurrency } from "../../utils/format";
+import ProductThumbnail from "../Product/ProductThumbnail";
+import { formatCount, formatCurrency } from "../../utils/formatters";
 
 /** The buyer's cart as the assistant found it. */
 const AssistantCartCard = ({ cart, onOpen }) => {
@@ -19,7 +19,7 @@ const AssistantCartCard = ({ cart, onOpen }) => {
       <ul className="space-y-2">
         {items.map(({ product, quantity, lineTotal }) => (
           <li key={product.id} className="flex items-center gap-2.5">
-            <ProductThumb src={product.image} alt="" size="sm" />
+            <ProductThumbnail src={product.image} alt="" size="sm" />
             <span className="min-w-0 flex-1 truncate text-xs text-ink-800">
               {product.title}
             </span>

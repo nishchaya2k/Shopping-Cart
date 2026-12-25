@@ -5,7 +5,7 @@ import {
   clearAccessToken,
   getAccessToken,
   setAccessToken,
-} from "../../services/authToken";
+} from "../../services/tokenStorage";
 import { SESSION_EXPIRED } from "../../services/session";
 import { fetchCart, mergeGuestCart, resetCart } from "./CartSlice";
 

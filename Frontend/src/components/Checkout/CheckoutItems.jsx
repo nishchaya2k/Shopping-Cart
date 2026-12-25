@@ -1,7 +1,7 @@
 import React from "react";
-import ProductThumb from "../ui/ProductThumb";
+import ProductThumbnail from "../Product/ProductThumbnail";
 import OrderStatusBadge from "../Orders/OrderStatusBadge";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 
 /**
  * Compact list of items: image, title, quantity, line price.
@@ -11,7 +11,7 @@ const CheckoutItems = ({ items, showStatus = false }) => (
   <ul className="divide-y divide-ink-100">
     {items.map(({ id, title, image, price, quantity, status }) => (
       <li key={id} className="flex items-center gap-3 py-3">
-        <ProductThumb src={image} />
+        <ProductThumbnail src={image} />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-1 text-sm font-medium text-ink-900">
             {title}

@@ -1,6 +1,6 @@
 import React from "react";
-import { cn } from "../../utils/cn";
-import { getStockState } from "../../utils/productMeta";
+import { joinClassNames } from "../../utils/joinClassNames";
+import { getStockState } from "../../utils/productHelpers";
 
 const TONES = {
   success: { text: "text-brand-700", dot: "bg-brand-500" },
@@ -13,7 +13,7 @@ const StockLabel = ({ product, className = "gap-1.5 text-xs" }) => {
   const { label, tone } = getStockState(product);
   return (
     <span
-      className={cn(
+      className={joinClassNames(
         "inline-flex shrink-0 items-center font-medium",
         TONES[tone].text,
         className,
@@ -21,7 +21,7 @@ const StockLabel = ({ product, className = "gap-1.5 text-xs" }) => {
     >
       <span
         aria-hidden
-        className={cn("h-1.5 w-1.5 rounded-full", TONES[tone].dot)}
+        className={joinClassNames("h-1.5 w-1.5 rounded-full", TONES[tone].dot)}
       />
       {label}
     </span>

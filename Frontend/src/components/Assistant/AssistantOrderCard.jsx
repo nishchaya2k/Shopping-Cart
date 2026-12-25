@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 import OrderStatusBadge from "../Orders/OrderStatusBadge";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 import { formatOrderDate, shortOrderId } from "../../utils/orderStatus";
 
 /** One order with the status of each item. Opens the order page. */
@@ -25,9 +25,9 @@ const AssistantOrderCard = ({ order, onOpen }) => (
       <OrderStatusBadge status={order.status} />
     </div>
     <ul className="mt-2 space-y-1">
-      {order.items.map((item, i) => (
+      {order.items.map((item, index) => (
         <li
-          key={`${item.product}-${i}`}
+          key={`${item.product}-${index}`}
           className="flex items-center justify-between gap-2 text-xs"
         >
           <span className="min-w-0 truncate text-ink-700">

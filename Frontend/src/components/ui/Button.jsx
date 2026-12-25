@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "../../utils/cn";
+import { joinClassNames } from "../../utils/joinClassNames";
 
 const VARIANT_CLASSES = {
   primary:
@@ -54,7 +54,7 @@ const Button = React.forwardRef(function Button(
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
+      className={joinClassNames(
         "inline-flex items-center justify-center font-medium tracking-tight",
         "transition-all duration-200 ease-smooth active:scale-[0.99] motion-reduce:active:scale-100",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/45 focus-visible:ring-offset-2",

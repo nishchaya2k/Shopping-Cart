@@ -1,7 +1,7 @@
 import { toast } from "react-hot-toast";
 import useCart from "./useCart";
 import useWishlist from "./useWishlist";
-import { isOutOfStock } from "../utils/productMeta";
+import { isOutOfStock } from "../utils/productHelpers";
 
 /**
  * Cart and wishlist state of one product, plus the add / remove buttons'

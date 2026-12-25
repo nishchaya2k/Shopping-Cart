@@ -1,4 +1,4 @@
-import { getAccessToken } from "./authToken";
+import { getAccessToken } from "./tokenStorage";
 import { refreshSession, SESSION_EXPIRED } from "./session";
 import { BASE_URL } from "../config/api";
 

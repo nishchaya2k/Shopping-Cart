@@ -3,14 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { DEFAULT_SORT } from "../config/sortOptions";
 import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
 import useFetch from "./useFetch";
-import useDebouncedValue from "./useDebouncedValue";
+import useDebounce from "./useDebounce";
 
 const PAGE_SIZE = 20;
 
 /**
  * Holds the product list filters and fetches the matching page from
  * GET /products. Filtering, sorting, search and paging all happen on the
- * server. The search text comes from the URL (/?q=), see useSearchBox.
+ * server. The search text comes from the URL (/?q=), see useSearch.
  */
 const useProducts = () => {
   const [categories, setCategories] = useState([]);
@@ -21,7 +21,7 @@ const useProducts = () => {
   const [page, setPage] = useState(1);
 
   // Price slider fires on every drag step, so debounce it too
-  const debouncedPrice = useDebouncedValue(priceRange, 300);
+  const debouncedPrice = useDebounce(priceRange, 300);
   const priceIsDefault = isDefaultPriceRange(debouncedPrice);
 
   // Any filter change goes back to page 1
@@ -46,12 +46,14 @@ const useProducts = () => {
 
   const toggleCategory = useCallback((value) => {
     setCategories((prev) =>
-      prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value],
+      prev.includes(value)
+        ? prev.filter((category) => category !== value)
+        : [...prev, value],
     );
   }, []);
 
   const removeCategory = useCallback((value) => {
-    setCategories((prev) => prev.filter((c) => c !== value));
+    setCategories((prev) => prev.filter((category) => category !== value));
   }, []);
 
   const resetPriceRange = useCallback(() => {

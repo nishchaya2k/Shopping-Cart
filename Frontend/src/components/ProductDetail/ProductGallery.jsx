@@ -1,6 +1,6 @@
 import React from "react";
 import Badge from "../ui/Badge";
-import { getDiscountPercent } from "../../utils/productMeta";
+import { getDiscountPercent } from "../../utils/productHelpers";
 
 /** The large product picture with its discount badge. */
 const ProductGallery = ({ product }) => {

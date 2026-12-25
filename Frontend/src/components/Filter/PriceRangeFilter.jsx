@@ -2,7 +2,7 @@ import React from "react";
 import Slider from "rc-slider";
 import "rc-slider/assets/index.css";
 import { DEFAULT_PRICE_RANGE, PRICE_RANGE } from "../../config/priceRange";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency } from "../../utils/formatters";
 
 /**
  * Price-range filter built on `rc-slider`. The visual styling (rail/track/handle)
@@ -31,8 +31,8 @@ const PriceRangeFilter = ({
       <PriceField
         label="Min"
         value={priceRange[0]}
-        onChange={(v) =>
-          onChange([Math.min(v, priceRange[1] - step), priceRange[1]])
+        onChange={(newValue) =>
+          onChange([Math.min(newValue, priceRange[1] - step), priceRange[1]])
         }
         min={min}
         max={priceRange[1] - step}
@@ -43,8 +43,8 @@ const PriceRangeFilter = ({
       <PriceField
         label="Max"
         value={priceRange[1]}
-        onChange={(v) =>
-          onChange([priceRange[0], Math.max(v, priceRange[0] + step)])
+        onChange={(newValue) =>
+          onChange([priceRange[0], Math.max(newValue, priceRange[0] + step)])
         }
         min={priceRange[0] + step}
         max={max}
@@ -69,8 +69,8 @@ const PriceField = ({ label, value, onChange, min, max }) => (
         value={value}
         min={min}
         max={max}
-        onChange={(e) => {
-          const next = Number(e.target.value);
+        onChange={(event) => {
+          const next = Number(event.target.value);
           if (Number.isFinite(next)) onChange(next);
         }}
         className="h-9 w-full min-w-0 rounded-md bg-transparent pr-2 text-sm text-ink-800 tabular-nums focus:outline-none focus-visible:ring-0"
