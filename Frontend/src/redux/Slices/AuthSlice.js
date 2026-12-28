@@ -2,26 +2,26 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { toast } from "react-hot-toast";
 import * as authApi from "../../services/authApi";
 import {
-  clearAccessToken,
-  getAccessToken,
-  setAccessToken,
-} from "../../services/tokenStorage";
+  clearSignInMarker,
+  getSignInMarker,
+  setSignInMarker,
+} from "../../services/signInMarker";
 import { SESSION_EXPIRED } from "../../services/session";
 import { fetchCart, mergeGuestCart, resetCart } from "./CartSlice";
 
 // After sign in / sign up: remember the user, then move the guest cart
 // into their saved cart. A failed merge doesn't block signing in.
-const finishSignIn = async (user, accessToken, dispatch) => {
-  setAccessToken(accessToken);
+const finishSignIn = async (user, dispatch) => {
+  setSignInMarker();
   dispatch(AuthSlice.actions.signedIn(user));
   await dispatch(mergeGuestCart());
   return user;
 };
 
-// On app start: if we have a token, load the user. Any failure just means
-// "not signed in". (An expired token is renewed on the way, see api.js.)
+// On app start: if this browser is signed in, load the user. Any failure just
+// means "not signed in". (An expired login is renewed on the way, see api.js.)
 const getSavedUser = async () => {
-  if (!getAccessToken()) return null;
+  if (!getSignInMarker()) return null;
   try {
     return await authApi.getCurrentUser();
   } catch {
@@ -47,7 +47,7 @@ export const login = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.message);
     }
-    return finishSignIn(result.user, result.accessToken, dispatch);
+    return finishSignIn(result.user, dispatch);
   },
 );
 
@@ -60,7 +60,7 @@ export const register = createAsyncThunk(
     } catch (err) {
       return rejectWithValue(err.message);
     }
-    return finishSignIn(result.user, result.accessToken, dispatch);
+    return finishSignIn(result.user, dispatch);
   },
 );
 
@@ -71,7 +71,7 @@ export const logout = createAsyncThunk(
       await authApi.logoutUser();
     } finally {
       // Sign out locally even if the server call fails
-      clearAccessToken();
+      clearSignInMarker();
       dispatch(resetCart());
     }
   },

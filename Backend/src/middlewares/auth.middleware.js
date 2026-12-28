@@ -4,13 +4,10 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { User } from "../models/user.model.js";
 
 /**
- * Requires a valid access token, from the accessToken cookie or an
- * "Authorization: Bearer <token>" header. Sets req.user.
+ * Requires a valid access token in the accessToken cookie. Sets req.user.
  */
 export const verifyJWT = asyncHandler(async (req, res, next) => {
-  const token =
-    req.cookies?.accessToken ||
-    req.header("Authorization")?.replace(/^Bearer\s+/i, "");
+  const token = req.cookies?.accessToken;
 
   if (!token) {
     throw new ApiError(401, "Unauthorized request");

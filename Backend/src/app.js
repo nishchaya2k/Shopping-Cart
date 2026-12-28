@@ -1,5 +1,6 @@
 import express from "express";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import { createOriginGuards } from "./middlewares/cors.middleware.js";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
 import connectDB from "./db/index.js";
@@ -14,6 +15,8 @@ import sellerRouter from "./routes/seller.routes.js";
 import assistantRouter from "./routes/assistant.routes.js";
 
 const app = express();
+
+app.use(helmet());
 
 const { allowOrigins, ignoreForeignCookies } = createOriginGuards(
   process.env.CROSS_ORIGIN || "*"

@@ -65,7 +65,7 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/products/suggestions` | `ids` (cart product ids, comma separated), `limit` (max 12). Products that go well with the cart, each with a `reason`. Rules are in `src/services/suggestion.service.js`, category pairs in `CATEGORY_PAIRS` (`src/constants.js`) |
 | GET | `/api/v1/categories` | Category names with product counts |
 | POST | `/api/v1/users/register` | `{ fullName, email, password }` (8+ chars). Creates the account and logs in |
-| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies and returns the access token too |
+| POST | `/api/v1/users/login` | `{ email, password }`. Sets `accessToken` + `refreshToken` cookies (httpOnly) and returns the user |
 | POST | `/api/v1/users/refresh-token` | New tokens from the refresh token cookie |
 | POST | `/api/v1/users/logout` | Needs login. Clears cookies and the stored refresh token |
 | GET | `/api/v1/users/me` | Needs login. The current user |
@@ -89,7 +89,7 @@ Check it is up: http://localhost:8000/api/v1/healthcheck
 | GET | `/api/v1/seller/orders/:orderId` | Sellers only. One order that has your products |
 | PATCH | `/api/v1/seller/orders/:orderId` | Sellers only. `{ status: "shipped" \| "delivered", productId? }`. Moves your items one step (placed > shipped > delivered); skipping a step or going back is refused. With `productId`, only that item. The order's own status follows its items (the least far along) |
 
-Logged-in routes accept the `accessToken` cookie or an `Authorization: Bearer <token>` header.
+Logged-in routes need the `accessToken` cookie, which login sets.
 
 ### Shopping assistant
 
@@ -121,14 +121,14 @@ The app runs at http://localhost:3000 and calls the backend at `http://localhost
 To point it somewhere else, create `Frontend/.env` with:
 
 ```
-REACT_APP_API_URL=https://your-backend-url/api/v1
+REACT_APP_API_URL=http://localhost:5000/api/v1
 ```
 
-(On Vercel, add `REACT_APP_API_URL` under Project Settings > Environment Variables.)
+This is only for your own computer. On Vercel the app calls `/api/v1` on its own address, and `Frontend/vercel.json` passes
+that on to the backend. That keeps the login cookies on the shop's own site. If the backend's URL changes, update it there.
 
 If the backend can't be reached or returns a server error, the frontend falls back to https://fakestoreapi.com
-automatically (see `Frontend/src/services/fakeStoreFallback.js`). A production build without `REACT_APP_API_URL`
-uses the fake store directly.
+automatically (see `Frontend/src/services/fakeStoreFallback.js`).
 
 ### Product images (Cloudinary)
 
@@ -151,12 +151,12 @@ Two Vercel projects from this one repo:
 
 | Project | Root Directory | Environment variables |
 | --- | --- | --- |
-| Frontend | `Frontend` | `REACT_APP_API_URL=https://<backend-project>.vercel.app/api/v1` |
+| Frontend | `Frontend` | None. The backend's URL is in `Frontend/vercel.json` |
 | Backend | `Backend` | `MONGODB_URI`, `CROSS_ORIGIN=https://<frontend-project>.vercel.app`, `NODE_ENV=production`, `ACCESS_TOKEN_SECRET`, `ACCESS_TOKEN_EXPIRY`, `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 
 `CROSS_ORIGIN` is the frontend's URL (comma separated if there are several). Don't use `*` in production: any website could
-then read the API, and because sign-in cookies are ignored for unlisted sites, visitors would have to sign in again each
-time their access token expires.
+then read the API, and because sign-in cookies are ignored for unlisted sites, signed-in actions like adding to the cart
+would stop working. Vercel preview links aren't listed, so those actions don't work there either.
 
 The backend runs as a single Vercel Function (`src/app.js` default export) and connects to MongoDB on the first request.
 In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel doesn't use fixed IPs.

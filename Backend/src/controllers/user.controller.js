@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import {
   assertAuthConfigured,
   createAccount,
@@ -12,30 +13,30 @@ import {
   readRegisterForm,
 } from "../validators/user.validator.js";
 
-// Frontend and backend are on different domains in production, so cookies
-// must be SameSite=None + Secure there. Locally (http://localhost) they
-// can't be Secure, and Lax is enough because both run on localhost.
-const isProduction = process.env.NODE_ENV === "production";
+// The login lives only in these cookies. httpOnly: JavaScript can't read them.
+// sameSite "lax": other websites can't send them with their requests.
 const cookieOptions = {
   httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
 };
 
-// Both tokens go out as httpOnly cookies. Only the access token is also in
-// the body, because some browsers block the cookies.
+// The cookie lasts exactly as long as the token inside it
+const untilExpiry = (token) => ({
+  ...cookieOptions,
+  expires: new Date(jwt.decode(token).exp * 1000),
+});
+
 const sendSession = (res, statusCode, { user, tokens }, message) =>
   res
     .status(statusCode)
-    .cookie("accessToken", tokens.accessToken, cookieOptions)
-    .cookie("refreshToken", tokens.refreshToken, cookieOptions)
-    .json(
-      new ApiResponse(
-        statusCode,
-        { user, accessToken: tokens.accessToken },
-        message
-      )
-    );
+    .cookie("accessToken", tokens.accessToken, untilExpiry(tokens.accessToken))
+    .cookie(
+      "refreshToken",
+      tokens.refreshToken,
+      untilExpiry(tokens.refreshToken)
+    )
+    .json(new ApiResponse(statusCode, { user }, message));
 
 /**
  * POST /api/v1/users/register

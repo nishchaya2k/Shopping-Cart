@@ -1,9 +1,9 @@
 import axios from "axios";
 import {
-  clearAccessToken,
-  getAccessToken,
-  setAccessToken,
-} from "./tokenStorage";
+  clearSignInMarker,
+  getSignInMarker,
+  setSignInMarker,
+} from "./signInMarker";
 import { BASE_URL } from "../config/api";
 
 export const SESSION_EXPIRED =
@@ -21,22 +21,22 @@ export const onSessionExpired = (listener) => {
 const oneAtATime = (task) =>
   navigator.locks ? navigator.locks.request("refresh-session", task) : task();
 
-const renewAccessToken = async (expiredToken) => {
+const renewSession = async (oldMarker) => {
   // Another request or tab already renewed (or ended) the session
-  const current = getAccessToken();
-  if (current !== expiredToken) return Boolean(current);
+  const current = getSignInMarker();
+  if (current !== oldMarker) return Boolean(current);
 
   try {
-    const { data } = await axios.post(`${BASE_URL}/users/refresh-token`, null, {
+    await axios.post(`${BASE_URL}/users/refresh-token`, null, {
       withCredentials: true,
       timeout: 8000,
     });
-    setAccessToken(data.data.accessToken);
+    setSignInMarker();
     return true;
   } catch (err) {
     // Only a refusal ends the session. If the server is down, stay signed in.
     if (err.response?.status === 401) {
-      clearAccessToken();
+      clearSignInMarker();
       expiredListener();
     }
     return false;
@@ -44,9 +44,9 @@ const renewAccessToken = async (expiredToken) => {
 };
 
 /**
- * Gets a new access token with the refresh token cookie.
- * `expiredToken` is the one the server just refused.
- * Returns true if there is a working token to try again with.
+ * Renews the login cookies with the refresh token cookie.
+ * `oldMarker` is the sign-in marker from when the refused request was sent.
+ * Returns true if the request can be sent again.
  */
-export const refreshSession = (expiredToken) =>
-  oneAtATime(() => renewAccessToken(expiredToken));
+export const refreshSession = (oldMarker) =>
+  oneAtATime(() => renewSession(oldMarker));
