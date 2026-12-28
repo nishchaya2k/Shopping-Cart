@@ -1,12 +1,11 @@
 import axios from "axios";
 import { fetchFromFakeStore } from "./fakeStoreFallback";
-import { getAccessToken } from "./tokenStorage";
 import { refreshSession, SESSION_EXPIRED } from "./session";
-import { API_URL, BASE_URL } from "../config/api";
+import { getSignInMarker } from "./signInMarker";
+import { BASE_URL } from "../config/api";
 
-// A production build with no backend URL configured goes straight to the
-// fake store, instead of trying localhost on every visitor's machine.
-let useFallbackOnly = process.env.NODE_ENV === "production" && !API_URL;
+// Turned on when the backend can't be reached (see fetchDataFromApi)
+let useFallbackOnly = false;
 
 export const api = axios.create({
   baseURL: BASE_URL,
@@ -14,32 +13,32 @@ export const api = axios.create({
   timeout: 8000,
 });
 
-// Send the saved access token on every request. Cookies do the same job,
-// but some browsers block cookies between different domains.
+// The browser adds the login cookies by itself. We only note which sign-in
+// the request belongs to, for the 401 handling below.
 api.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.signInMarker = getSignInMarker();
   return config;
 });
 
 // A 401 here means a wrong password, not an expired session
 const NO_REFRESH = ["/users/login", "/users/register"];
 
-// Access token expired mid-visit: get a new one and send the request again
+// Login expired mid-visit: renew it and send the request again
 api.interceptors.response.use(undefined, async (err) => {
   const { config, response } = err;
-  const token = config?.headers?.Authorization?.replace("Bearer ", "");
   if (
     response?.status !== 401 ||
-    !token ||
+    !config.signInMarker ||
     config.retried ||
     NO_REFRESH.includes(config.url)
   ) {
     throw err;
   }
 
-  if (await refreshSession(token)) return api({ ...config, retried: true });
-  if (!getAccessToken()) response.data = { message: SESSION_EXPIRED };
+  if (await refreshSession(config.signInMarker)) {
+    return api({ ...config, retried: true });
+  }
+  if (!getSignInMarker()) response.data = { message: SESSION_EXPIRED };
   throw err;
 });
 

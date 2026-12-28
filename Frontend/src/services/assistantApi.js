@@ -1,15 +1,14 @@
-import { getAccessToken } from "./tokenStorage";
 import { refreshSession, SESSION_EXPIRED } from "./session";
+import { getSignInMarker } from "./signInMarker";
 import { BASE_URL } from "../config/api";
 
-const postChat = (token, messages, signal) =>
+const postChat = (messages, signal) =>
   fetch(`${BASE_URL}/assistant/chat`, {
     method: "POST",
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ messages }),
     signal,
@@ -24,12 +23,12 @@ const postChat = (token, messages, signal) =>
  * Throws for errors before the answer starts (signed out, rate limit...).
  */
 export const streamAssistant = async ({ messages, signal, onEvent }) => {
-  const token = getAccessToken();
+  const marker = getSignInMarker();
   let response;
   try {
-    response = await postChat(token, messages, signal);
-    if (response.status === 401 && token && (await refreshSession(token))) {
-      response = await postChat(getAccessToken(), messages, signal);
+    response = await postChat(messages, signal);
+    if (response.status === 401 && marker && (await refreshSession(marker))) {
+      response = await postChat(messages, signal);
     }
   } catch (err) {
     if (err.name === "AbortError") throw err;
