@@ -11,6 +11,7 @@ import EmptyState from "../components/ui/EmptyState";
 import PageTitle from "../components/ui/PageTitle";
 import useFetch from "../hooks/useFetch";
 import useWishlist from "../hooks/useWishlist";
+import { getProducts } from "../services/productApi";
 import { formatCount } from "../utils/formatters";
 
 const LoadingRows = () => (
@@ -63,10 +64,10 @@ const getCountText = (loading, count, missing) => {
  */
 const WishlistPage = () => {
   const { ids, clear } = useWishlist();
-  const { data, loading, error } = useFetch(ids.length ? "products" : null, {
-    ids: ids.join(","),
-    limit: 100,
-  });
+  const { data, loading, error } = useFetch(
+    ids.length ? () => getProducts({ ids: ids.join(","), limit: 100 }) : null,
+    [ids],
+  );
 
   // Keep the order the user saved them in
   const products = useMemo(() => {

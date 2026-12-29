@@ -32,15 +32,12 @@ const cleanParams = (params) =>
     ),
   );
 
-export const createApiError = (err) => {
-  const error = new Error(
-    err?.response?.data?.message ||
-      err?.message ||
+const createApiError = (err) =>
+  new Error(
+    err.response?.data?.message ||
+      err.message ||
       "Something went wrong. Please try again.",
   );
-  error.status = err?.response?.status ?? err?.status;
-  return error;
-};
 
 // Backend unreachable (no response) or a 5xx means "backend is broken".
 // 4xx (bad id, not found, bad filter) is a real answer and is shown as-is.
@@ -63,18 +60,16 @@ const fromFallback = async (endpoint, params) => {
  *
  * @param {string} endpoint - e.g. "products" or "products/123"
  * @param {object} [params] - query params, empty values are dropped
- * @param {AbortSignal} [signal]
  */
-export const fetchDataFromApi = async (endpoint, params, signal) => {
+export const fetchDataFromApi = async (endpoint, params) => {
   const query = cleanParams(params);
 
   if (useFallbackOnly) return fromFallback(endpoint, query);
 
   try {
-    const { data } = await api.get(`/${endpoint}`, { params: query, signal });
+    const { data } = await api.get(`/${endpoint}`, { params: query });
     return data.data;
   } catch (err) {
-    if (axios.isCancel(err)) throw err;
     if (!isBackendFailure(err)) throw createApiError(err);
 
     console.warn(

@@ -1,56 +1,49 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { fetchDataFromApi } from "../services/api";
 
 /**
- * Small data-fetching hook around `fetchDataFromApi`.
- * Pass `null` as the endpoint to skip the request.
+ * Loads data for a component and tracks loading / error.
  *
- * @param {string | null} endpoint - API path relative to the base URL
- * @param {object} [params] - query params
- * @returns {{ data: any, loading: boolean, error: string | null, status: number | null }}
+ *   const { data, loading, error, reload } = useFetch(() => getOrder(id), [id]);
+ *
+ * - request: a function from services/ that returns a promise.
+ *   Pass null when there's nothing to load yet, e.g. nobody is signed in.
+ * - deps: load again when one of these changes.
+ * - reload(): load again now, e.g. after deleting something.
  */
-const useFetch = (endpoint, params) => {
+const useFetch = (request, deps) => {
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(Boolean(endpoint));
+  const [loading, setLoading] = useState(Boolean(request));
   const [error, setError] = useState(null);
-  const [status, setStatus] = useState(null);
-
-  // Stable key so a new params object with the same values doesn't refetch
-  const paramsKey = JSON.stringify(params ?? {});
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    if (!endpoint) {
-      setData(null);
-      setLoading(false);
+    let ignore = false; // true once a newer request has replaced this one
+
+    const load = async () => {
+      setLoading(Boolean(request));
       setError(null);
-      setStatus(null);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    setStatus(null);
-
-    fetchDataFromApi(endpoint, JSON.parse(paramsKey), controller.signal)
-      .then((response) => {
-        if (controller.signal.aborted) return;
-        setData(response);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (axios.isCancel(err) || controller.signal.aborted) return;
+      try {
+        const result = request ? await request() : null;
+        if (!ignore) setData(result);
+      } catch (err) {
+        if (ignore) return;
         setData(null);
         setError(err.message);
-        setStatus(err.status ?? null);
-        setLoading(false);
-      });
+      }
+      if (!ignore) setLoading(false);
+    };
+    load();
 
-    return () => controller.abort();
-  }, [endpoint, paramsKey]);
+    return () => {
+      ignore = true;
+    };
+    // `request` is a new function on every render, so `deps` decides instead
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, reloadCount]);
 
-  return { data, loading, error, status };
+  const reload = () => setReloadCount((count) => count + 1);
+
+  return { data, loading, error, reload };
 };
 
 export default useFetch;

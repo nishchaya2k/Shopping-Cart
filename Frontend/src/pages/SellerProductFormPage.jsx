@@ -10,7 +10,7 @@ import EmptyState from "../components/ui/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
 import ProductForm from "../components/Seller/ProductForm";
 import useRequireSeller from "../hooks/useRequireSeller";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import { getMyProducts, saveProduct } from "../services/sellerApi";
 
 /**
@@ -24,7 +24,7 @@ const SellerProductFormPage = () => {
   const editing = Boolean(productId);
 
   // When editing, find the product in my list
-  const { data: products, loading } = useRequest(
+  const { data: products, error } = useFetch(
     seller && editing ? getMyProducts : null,
     [seller, editing],
   );
@@ -36,7 +36,7 @@ const SellerProductFormPage = () => {
     navigate("/seller");
   };
 
-  const waiting = !seller || (editing && loading);
+  const waiting = !seller || (editing && !products && !error);
 
   return (
     <PageLayout className="max-w-2xl">

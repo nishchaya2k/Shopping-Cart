@@ -1,14 +1,15 @@
 import React from "react";
 import useFetch from "../../hooks/useFetch";
+import { getRelatedProducts } from "../../services/productApi";
 import ProductGrid from "./ProductGrid";
 
-const RELATED_PARAMS = { limit: 8 };
+const MAX_SHOWN = 8;
 
 /** "Related items": products from the same category. Hidden if there are none. */
 const RelatedProducts = ({ productId }) => {
   const { data: products, loading } = useFetch(
-    `products/${productId}/related`,
-    RELATED_PARAMS,
+    () => getRelatedProducts(productId, MAX_SHOWN),
+    [productId],
   );
 
   if (!loading && !products?.length) {

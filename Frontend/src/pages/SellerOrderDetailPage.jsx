@@ -10,7 +10,7 @@ import AsyncContent from "../components/ui/AsyncContent";
 import BackLink from "../components/ui/BackLink";
 import Card from "../components/ui/Card";
 import Skeleton from "../components/ui/Skeleton";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireSeller from "../hooks/useRequireSeller";
 import { getSellerOrder } from "../services/sellerApi";
 import { formatCount, formatCurrency } from "../utils/formatters";
@@ -77,7 +77,7 @@ const OrderContent = ({ order, onUpdated }) => (
 const SellerOrderDetailPage = () => {
   const { orderId } = useParams();
   const { seller } = useRequireSeller();
-  const request = useRequest(seller ? () => getSellerOrder(orderId) : null, [
+  const request = useFetch(seller ? () => getSellerOrder(orderId) : null, [
     seller,
     orderId,
   ]);

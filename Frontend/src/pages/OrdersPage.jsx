@@ -9,7 +9,7 @@ import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import PageTitle from "../components/ui/PageTitle";
 import SkeletonList from "../components/ui/SkeletonList";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireAuth from "../hooks/useRequireAuth";
 import { getMyOrders } from "../services/orderApi";
 
@@ -28,7 +28,7 @@ const NoOrders = () => (
 /** /orders  the signed-in user's orders, newest first */
 const OrdersPage = () => {
   const { user } = useRequireAuth();
-  const request = useRequest(user ? getMyOrders : null, [user]);
+  const request = useFetch(user ? getMyOrders : null, [user]);
 
   return (
     <PageLayout className="max-w-3xl">

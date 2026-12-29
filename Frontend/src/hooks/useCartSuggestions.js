@@ -1,4 +1,5 @@
 import useFetch from "./useFetch";
+import { getCartSuggestions } from "../services/productApi";
 
 /**
  * Products that go well with what's in the cart (picked by the backend).
@@ -11,10 +12,10 @@ const useCartSuggestions = (cartItems, limit = 4) => {
     .sort()
     .join(",");
 
-  const { data, loading } = useFetch(ids ? "products/suggestions" : null, {
-    ids,
-    limit,
-  });
+  const { data, loading } = useFetch(
+    ids ? () => getCartSuggestions(ids, limit) : null,
+    [ids, limit],
+  );
 
   return { suggestions: Array.isArray(data) ? data : [], loading };
 };

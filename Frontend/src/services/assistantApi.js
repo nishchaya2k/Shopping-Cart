@@ -36,13 +36,11 @@ export const streamAssistant = async ({ messages, signal, onEvent }) => {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const error = new Error(
+    throw new Error(
       response.status === 401
         ? SESSION_EXPIRED
         : body?.message || "The assistant couldn't answer. Please try again.",
     );
-    error.status = response.status;
-    throw error;
   }
 
   const reader = response.body.getReader();

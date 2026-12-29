@@ -6,7 +6,7 @@ import OrdersToShip from "../components/Seller/OrdersToShip";
 import SellerProducts from "../components/Seller/SellerProducts";
 import ShopStats from "../components/Seller/ShopStats";
 import PageTitle from "../components/ui/PageTitle";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireSeller from "../hooks/useRequireSeller";
 import {
   deleteProduct,
@@ -23,9 +23,9 @@ const getOrdersToShip = () => getSellerOrders("placed");
  */
 const SellerDashboardPage = () => {
   const { seller } = useRequireSeller();
-  const dashboard = useRequest(seller ? getSellerDashboard : null, [seller]);
-  const products = useRequest(seller ? getMyProducts : null, [seller]);
-  const toShip = useRequest(seller ? getOrdersToShip : null, [seller]);
+  const dashboard = useFetch(seller ? getSellerDashboard : null, [seller]);
+  const products = useFetch(seller ? getMyProducts : null, [seller]);
+  const toShip = useFetch(seller ? getOrdersToShip : null, [seller]);
   const shop = dashboard.data?.shop;
 
   const onDelete = async (product) => {

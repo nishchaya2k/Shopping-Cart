@@ -10,7 +10,7 @@ import BackLink from "../components/ui/BackLink";
 import EmptyState from "../components/ui/EmptyState";
 import PageTitle from "../components/ui/PageTitle";
 import SkeletonList from "../components/ui/SkeletonList";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireSeller from "../hooks/useRequireSeller";
 import { getSellerOrders } from "../services/sellerApi";
 
@@ -44,10 +44,10 @@ const SellerOrdersPage = () => {
     TABS.find(({ status }) => status === searchParams.get("status")) ?? TABS[0];
   const selectTab = (status) => setSearchParams(status ? { status } : {});
 
-  const request = useRequest(
-    seller ? () => getSellerOrders(tab.status) : null,
-    [seller, tab.status],
-  );
+  const request = useFetch(seller ? () => getSellerOrders(tab.status) : null, [
+    seller,
+    tab.status,
+  ]);
 
   return (
     <PageLayout className="max-w-3xl">

@@ -4,6 +4,7 @@ import { DEFAULT_SORT } from "../config/sortOptions";
 import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
 import useFetch from "./useFetch";
 import useDebounce from "./useDebounce";
+import { getProducts } from "../services/productApi";
 
 const PAGE_SIZE = 20;
 
@@ -42,7 +43,10 @@ const useProducts = () => {
     [categories, debouncedPrice, priceIsDefault, query, sort, page],
   );
 
-  const { data, loading, error } = useFetch("products", params);
+  const { data, loading, error } = useFetch(
+    () => getProducts(params),
+    [params],
+  );
 
   const toggleCategory = useCallback((value) => {
     setCategories((prev) =>

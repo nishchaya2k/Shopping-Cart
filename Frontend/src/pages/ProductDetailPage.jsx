@@ -10,11 +10,16 @@ import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 import useFetch from "../hooks/useFetch";
+import { getProduct } from "../services/productApi";
 
 /** /products/:id  one product, and others like it */
 const ProductDetailPage = () => {
   const { id } = useParams();
-  const { data: product, loading, error } = useFetch(`products/${id}`);
+  const {
+    data: product,
+    loading,
+    error,
+  } = useFetch(() => getProduct(id), [id]);
 
   useEffect(() => {
     window.scroll(0, 0);

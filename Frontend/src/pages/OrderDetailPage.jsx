@@ -10,7 +10,7 @@ import AsyncContent from "../components/ui/AsyncContent";
 import BackLink from "../components/ui/BackLink";
 import Card from "../components/ui/Card";
 import Skeleton from "../components/ui/Skeleton";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireAuth from "../hooks/useRequireAuth";
 import { getOrder } from "../services/orderApi";
 
@@ -45,7 +45,7 @@ const OrderContent = ({ order }) => (
 const OrderDetailPage = () => {
   const { orderId } = useParams();
   const { user } = useRequireAuth();
-  const request = useRequest(user ? () => getOrder(orderId) : null, [
+  const request = useFetch(user ? () => getOrder(orderId) : null, [
     user,
     orderId,
   ]);
