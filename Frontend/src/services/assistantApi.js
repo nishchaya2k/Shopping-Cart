@@ -1,5 +1,4 @@
 import { refreshSession, SESSION_EXPIRED } from "./session";
-import { getSignInMarker } from "./signInMarker";
 import { BASE_URL } from "../config/api";
 
 const postChat = (messages, signal) =>
@@ -23,11 +22,11 @@ const postChat = (messages, signal) =>
  * Throws for errors before the answer starts (signed out, rate limit...).
  */
 export const streamAssistant = async ({ messages, signal, onEvent }) => {
-  const marker = getSignInMarker();
   let response;
   try {
     response = await postChat(messages, signal);
-    if (response.status === 401 && marker && (await refreshSession(marker))) {
+    if (response.status === 401) {
+      await refreshSession().catch(() => {}); // the retry then gives a 401 too
       response = await postChat(messages, signal);
     }
   } catch (err) {
