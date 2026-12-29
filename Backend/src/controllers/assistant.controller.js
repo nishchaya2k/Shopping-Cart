@@ -57,7 +57,7 @@ export const makeChatHandler = ({
 
     limiter.start(key, controller);
     try {
-      await run({
+      const result = await run({
         user: req.user,
         history,
         provider,
@@ -66,6 +66,9 @@ export const makeChatHandler = ({
       });
       controller.signal.throwIfAborted();
       emit("done", {});
+      if (result?.timing) {
+        console.log("Assistant timing:", JSON.stringify(result.timing));
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         // Only seen if this chat is still open, e.g. in another tab

@@ -34,7 +34,7 @@ export const searchProducts = {
       query: {
         type: "string",
         description:
-          "Words to look for in the title, description or category, e.g. 'backpack' or 'gold ring'. One or two key words work best.",
+          "Words to look for in the title, description or category, e.g. 'backpack' or 'gold ring'. One or two key words work best. Category names work too, so there is no need to call list_categories first.",
       },
       categories: {
         type: "array",

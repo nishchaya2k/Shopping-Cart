@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { createGeminiProvider } from "../src/assistant/providers/gemini/index.js";
+import { createModelRunner } from "../src/assistant/providers/gemini/modelRunner.js";
 import {
   toGeminiContents,
   toGeminiTools,
@@ -147,9 +148,9 @@ test("gemini: moves to the next model when one isn't found", async () => {
     messages: [{ role: "user", text: "x" }],
   });
   assert.equal(reply.text, "Hi");
-  assert.deepEqual(tried, ["retired-model", "gemini-3.5-flash"]);
+  assert.deepEqual(tried, ["retired-model", "gemini-3.5-flash-lite"]);
   // The working model is kept for the next question
-  assert.equal(provider.model, "gemini-3.5-flash");
+  assert.equal(provider.model, "gemini-3.5-flash-lite");
 });
 
 test("gemini: other errors name Gemini's status", async () => {
@@ -211,46 +212,49 @@ const failingClient = (failures) => {
   };
 };
 
-test("gemini: a busy model (503) is retried, then the next model is used", async () => {
-  const client = failingClient((model) =>
-    model === "gemini-3.5-flash" ? 503 : 0
-  );
-  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
-  const reply = await provider.streamTurn({
-    system: "",
-    messages: [{ role: "user", text: "x" }],
-  });
-  assert.equal(reply.text, "ok");
-  assert.deepEqual(client.tried, [
-    "gemini-3.5-flash",
-    "gemini-3.5-flash",
-    "gemini-2.5-flash",
-  ]);
-  // Busy is temporary: the first model stays first for the next question
-  assert.equal(provider.model, "gemini-3.5-flash");
+const QUESTION = { system: "", messages: [{ role: "user", text: "x" }] };
+
+test("gemini: a busy (503) or used up (429) model is skipped at once, and next time", async () => {
+  for (const status of [503, 429]) {
+    const client = failingClient((model) =>
+      model === "gemini-3.5-flash-lite" ? status : 0
+    );
+    const provider = createGeminiProvider({ client, retryDelayMs: 60000 });
+    assert.equal((await provider.streamTurn(QUESTION)).text, "ok");
+    await provider.streamTurn(QUESTION);
+    assert.deepEqual(client.tried, [
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
+  }
 });
 
-test("gemini: a one-off 503 succeeds on retry", async () => {
-  const client = failingClient((model, n) => (n === 1 ? 503 : 0));
-  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
-  const reply = await provider.streamTurn({
-    system: "",
-    messages: [{ role: "user", text: "x" }],
-  });
-  assert.equal(reply.text, "ok");
-  assert.deepEqual(client.tried, ["gemini-3.5-flash", "gemini-3.5-flash"]);
+test("gemini: a rested model is tried first again", async () => {
+  const fail = (status, message) => async () => {
+    throw Object.assign(new Error(message), { status });
+  };
+  const options = { hasSentText: () => false };
+  const restOf = async (status, message) => {
+    let time = 0;
+    const runner = createModelRunner({ now: () => time });
+    const first = runner.current;
+    let calls = 0;
+    await runner.run(() => (calls++ ? "ok" : fail(status, message)()), options);
+    assert.notEqual(runner.current, first);
+    while (runner.current !== first) time += 1000;
+    return time / 1000;
+  };
+  assert.equal(await restOf(503, "busy"), 30);
+  assert.equal(await restOf(429, "GenerateRequestsPerMinute"), 60);
+  assert.equal(await restOf(429, "GenerateRequestsPerDay"), 3600);
 });
 
-test("gemini: out of quota (429) moves straight to the next model", async () => {
-  const client = failingClient((model) =>
-    model === "gemini-3.5-flash" ? 429 : 0
-  );
+test("gemini: busy models get a second go when all have failed", async () => {
+  const client = failingClient((model, n) => (n <= 4 ? 503 : 0));
   const provider = createGeminiProvider({ client, retryDelayMs: 1 });
-  await provider.streamTurn({
-    system: "",
-    messages: [{ role: "user", text: "x" }],
-  });
-  assert.deepEqual(client.tried, ["gemini-3.5-flash", "gemini-2.5-flash"]);
+  assert.equal((await provider.streamTurn(QUESTION)).text, "ok");
+  assert.equal(client.tried[4], client.tried[0]);
 });
 
 test("gemini: gives up after a few tries", async () => {
@@ -294,7 +298,7 @@ test("gemini: asks for minimal thinking, per model family", async () => {
     models: {
       generateContentStream: async (req) => {
         configs.push([req.model, req.config.thinkingConfig]);
-        if (req.model === "gemini-3.5-flash") {
+        if (req.model !== "gemini-2.5-flash") {
           const error = new Error("busy");
           error.status = 503;
           throw error;
@@ -305,16 +309,15 @@ test("gemini: asks for minimal thinking, per model family", async () => {
       },
     },
   };
-  const provider = createGeminiProvider({ client, retryDelayMs: 1 });
-  await provider.streamTurn({
-    system: "",
-    messages: [{ role: "user", text: "x" }],
-  });
-  assert.deepEqual(configs.at(0), [
-    "gemini-3.5-flash",
+  for (const model of ["gemini-2.5-flash", undefined]) {
+    const provider = createGeminiProvider({ client, model, retryDelayMs: 1 });
+    await provider.streamTurn(QUESTION).catch(() => {});
+  }
+  assert.deepEqual(configs[0], ["gemini-2.5-flash", { thinkingBudget: 0 }]);
+  assert.deepEqual(configs[1], [
+    "gemini-3.5-flash-lite",
     { thinkingLevel: "MINIMAL" },
   ]);
-  assert.deepEqual(configs.at(-1), ["gemini-2.5-flash", { thinkingBudget: 0 }]);
 });
 
 test("gemini: a model that refuses the thinking setting gets its default", async () => {

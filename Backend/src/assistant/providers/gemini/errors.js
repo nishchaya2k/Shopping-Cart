@@ -14,6 +14,10 @@ export const isRetryable = (error) =>
 /** Out of quota for this model, so waiting on the same one won't help. */
 export const isQuotaError = (error) => statusOf(error) === 429;
 
+/** Google names the quota that ran out, e.g. "GenerateRequestsPerDay...". */
+export const isDailyQuotaError = (error) =>
+  isQuotaError(error) && /per.?day/i.test(messageOf(error));
+
 export const isThinkingRejected = (error) =>
   statusOf(error) === 400 && /thinking/i.test(messageOf(error));
 

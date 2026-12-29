@@ -206,3 +206,42 @@ test("rate limiter: a new answer stops the one before it", () => {
   limiter.start("a", third);
   assert.ok(second.signal.aborted);
 });
+
+test("agent: lookups in one round run side by side, results stay in order", async () => {
+  const events = [];
+  let seen;
+  let round = 0;
+  const provider = {
+    streamTurn: async ({ messages, onText }) => {
+      round += 1;
+      if (round === 1) {
+        return { text: "", toolCalls: [{ name: "slow" }, { name: "fast" }] };
+      }
+      seen = messages.at(-1).results.map((result) => result.output);
+      onText("Done");
+      return { text: "Done", toolCalls: [] };
+    },
+  };
+  let finishSlow;
+  const slow = new Promise((resolve) => {
+    finishSlow = resolve;
+  });
+  const result = await runAssistant({
+    user: {},
+    history: [{ role: "user", text: "x" }],
+    provider,
+    emit: (event, data) => events.push([event, data]),
+    // "slow" only ends once "fast" has run, so one by one would hang
+    executeTool: async (name) => {
+      if (name === "slow") await slow;
+      else finishSlow();
+      return { output: name, display: { type: name } };
+    },
+  });
+  assert.deepEqual(seen, ["slow", "fast"]);
+  assert.deepEqual(
+    events.filter(([event]) => event === "display").map(([, d]) => d.type),
+    ["slow", "fast"]
+  );
+  assert.equal(result.timing.modelCalls, 2);
+});

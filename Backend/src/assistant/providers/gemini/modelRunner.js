@@ -1,5 +1,6 @@
 import {
   isAbort,
+  isDailyQuotaError,
   isModelNotFound,
   isQuotaError,
   isRetryable,
@@ -7,17 +8,25 @@ import {
   toApiError,
 } from "./errors.js";
 
-export const DEFAULT_MODEL = "gemini-3.5-flash";
+// Flash-Lite is the quickest Gemini model, and its free quota is far bigger
+// than the full Flash models' (see README.md)
+export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 // Tried in this order when a model isn't found (Google retires old ones), is
 // busy (503) or is out of free quota (429).
 const FALLBACK_MODELS = [
-  "gemini-3.5-flash",
-  "gemini-2.5-flash",
-  "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-flash-latest",
 ];
 
+// Wait before asking the same busy models a second time
 const RETRY_DELAY_MS = 1000;
+// A model that just failed goes to the back of the line for this long, so the
+// next calls don't lose time on it again
+const REST_AFTER_BUSY_MS = 30 * 1000;
+const REST_AFTER_QUOTA_MS = 60 * 1000;
+const REST_AFTER_DAILY_QUOTA_MS = 60 * 60 * 1000;
 // Most calls to Gemini for one step of an answer, across retries and models
 const MAX_TRIES = 5;
 
@@ -38,36 +47,52 @@ const thinkingConfigFor = (modelName) =>
     ? { thinkingBudget: 0 }
     : { thinkingLevel: "MINIMAL" };
 
+const restTimeFor = (error) => {
+  if (isDailyQuotaError(error)) return REST_AFTER_DAILY_QUOTA_MS;
+  if (isQuotaError(error)) return REST_AFTER_QUOTA_MS;
+  return REST_AFTER_BUSY_MS;
+};
+
 /**
  * Picks which Gemini model answers, and what to do when one fails.
- * Remembers between calls which models don't exist and which ones refuse
- * the thinking setting.
+ * Remembers between calls which models don't exist, which ones just failed
+ * and which ones refuse the thinking setting.
  */
 export const createModelRunner = ({
   model = DEFAULT_MODEL,
   retryDelayMs = RETRY_DELAY_MS,
+  now = () => Date.now(),
 } = {}) => {
   const allModels = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
   const missing = new Set();
+  const restingUntil = new Map(); // model -> time
   // Models that refused our thinking setting: they get their default
   const keepDefaultThinking = new Set();
 
-  const availableModels = () => allModels.filter((m) => !missing.has(m));
+  const isResting = (m) => (restingUntil.get(m) ?? 0) > now();
+
+  // Models that failed a moment ago come last
+  const modelsToTry = () => {
+    const models = allModels.filter((m) => !missing.has(m));
+    return [
+      ...models.filter((m) => !isResting(m)),
+      ...models.filter(isResting),
+    ];
+  };
 
   /**
-   * Runs callModel(modelName, config) until one call succeeds. Busy or
-   * failing models are retried once, then the next model is tried, for this
-   * call only. Never retried once hasSentText() is true, so an answer is
-   * never shown twice.
+   * Runs callModel(modelName, config) until one call succeeds. When a model
+   * is busy or failing the next one is tried straight away; once all have
+   * failed, the busy ones get another go after a short wait. Never retried
+   * once hasSentText() is true, so an answer is never shown twice.
    */
   const run = async (callModel, { signal, hasSentText }) => {
-    const models = availableModels();
-    let index = 0;
-    let retried = false;
+    let queue = modelsToTry();
+    let busy = []; // failed, but may work on a second go
     let tries = 0;
 
     for (;;) {
-      const modelName = models[index];
+      const modelName = queue[0];
       try {
         const config = keepDefaultThinking.has(modelName)
           ? {}
@@ -86,32 +111,31 @@ export const createModelRunner = ({
           keepDefaultThinking.add(modelName);
           continue;
         }
-        if (isModelNotFound(error) && models.length > 1) {
+        if (isModelNotFound(error) && queue.length > 1) {
           console.warn(`Gemini model "${modelName}" not found, dropping it`);
           missing.add(modelName);
-          models.splice(index, 1);
-          index = Math.min(index, models.length - 1);
-          retried = false;
+          queue.shift();
           continue;
         }
 
         tries += 1;
+        if (isRetryable(error)) {
+          restingUntil.set(modelName, now() + restTimeFor(error));
+          if (!isQuotaError(error)) busy.push(modelName);
+        }
         if (hasSentText() || !isRetryable(error) || tries >= MAX_TRIES) {
           throw toApiError(error);
         }
 
-        if (!retried && !isQuotaError(error)) {
-          retried = true;
-          console.warn(`Gemini ${error.status} on "${modelName}", retrying`);
+        queue.shift();
+        if (!queue.length) {
+          if (!busy.length) throw toApiError(error);
           await sleep(retryDelayMs, signal);
-          continue;
+          queue = busy;
+          busy = [];
         }
-
-        if (index + 1 >= models.length) throw toApiError(error);
-        index += 1;
-        retried = false;
         console.warn(
-          `Gemini ${error.status} on "${modelName}", trying "${models[index]}"`
+          `Gemini ${error.status} on "${modelName}", trying "${queue[0]}"`
         );
       }
     }
@@ -121,7 +145,7 @@ export const createModelRunner = ({
     run,
     /** The model that is tried first. */
     get current() {
-      return availableModels()[0];
+      return modelsToTry()[0];
     },
   };
 };
