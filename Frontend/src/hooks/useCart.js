@@ -15,14 +15,14 @@ const useCart = () => {
   const dispatch = useDispatch();
   const items = useSelector((state) => state.cart.cart);
 
-  const run = async (thunk) => {
-    const result = await dispatch(thunk);
-    if (result.error) {
-      const message = result.payload || "Couldn't update your cart";
-      toast.error(message, { id: message }); // never show the same one twice
+  const run = async (action) => {
+    try {
+      await dispatch(action).unwrap();
+      return true;
+    } catch (err) {
+      toast.error(err.message, { id: err.message }); // never show it twice
       return false;
     }
-    return true;
   };
 
   return {

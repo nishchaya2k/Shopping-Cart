@@ -1,24 +1,35 @@
 import React, { useState } from "react";
+import { toast } from "react-hot-toast";
 import { FiCheck, FiShoppingBag } from "react-icons/fi";
 
 import Button from "../ui/Button";
 import QuantitySelector from "../ui/QuantitySelector";
 import WishlistButton from "../Wishlist/WishlistButton";
-import useProductActions from "../../hooks/useProductActions";
+import useCart from "../../hooks/useCart";
+import useWishlist from "../../hooks/useWishlist";
 import { getMaxQuantity } from "../../utils/cartLimits";
+import { isOutOfStock } from "../../utils/productHelpers";
 
 /** Quantity, add to / remove from cart, and the wishlist heart. */
 const PurchaseActions = ({ product }) => {
-  const { inCart, outOfStock, toggleCart, inWishlist, toggleWishlist } =
-    useProductActions(product);
+  const cart = useCart();
+  const wishlist = useWishlist();
   const [quantity, setQuantity] = useState(1);
 
+  const inCart = cart.isInCart(product.id);
+  const outOfStock = isOutOfStock(product);
+
   const onCartClick = async () => {
-    const added = await toggleCart({
-      quantity,
-      addedText: `Added ${quantity} × to cart`,
-    });
-    if (added) setQuantity(1);
+    if (inCart) {
+      const removed = await cart.remove(product);
+      if (removed) toast("Removed from cart", { icon: "🗑️" });
+      return;
+    }
+    const added = await cart.add(product, quantity);
+    if (added) {
+      toast.success(`Added ${quantity} × to cart`);
+      setQuantity(1);
+    }
   };
 
   const cartLabel = inCart ? "Remove from cart" : "Add to cart";
@@ -43,8 +54,8 @@ const PurchaseActions = ({ product }) => {
         {outOfStock ? "Out of stock" : cartLabel}
       </Button>
       <WishlistButton
-        saved={inWishlist}
-        onClick={toggleWishlist}
+        saved={wishlist.has(product.id)}
+        onClick={() => wishlist.toggle(product.id)}
         variant="outline"
         size="lg"
         iconClassName="h-5 w-5"
