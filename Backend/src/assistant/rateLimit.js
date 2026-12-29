@@ -6,7 +6,8 @@ const DAY = 24 * 60 * MINUTE;
 /**
  * Small in-memory limiter, per key (the buyer's id).
  * check(key) returns { ok: true } or { ok: false, retryAfter (seconds), message }.
- * Also allows one question at a time per buyer (start/finish).
+ * Also keeps one answer running at a time per buyer: start() stops the one
+ * before it, so an answer the buyer left never blocks their next question.
  */
 export const createRateLimiter = ({
   perMinute = RATE_LIMIT_PER_MINUTE,
@@ -14,7 +15,7 @@ export const createRateLimiter = ({
   now = () => Date.now(),
 } = {}) => {
   const hits = new Map(); // key -> timestamps within the last day
-  const busy = new Set();
+  const running = new Map(); // key -> AbortController of the current answer
 
   const prune = (key) => {
     const cutoff = now() - DAY;
@@ -26,13 +27,6 @@ export const createRateLimiter = ({
 
   return {
     check(key) {
-      if (busy.has(key)) {
-        return {
-          ok: false,
-          retryAfter: 2,
-          message: "Please wait for the current answer to finish.",
-        };
-      }
       const list = prune(key);
       const lastMinute = list.filter((t) => t > now() - MINUTE);
       if (lastMinute.length >= perMinute) {
@@ -54,11 +48,13 @@ export const createRateLimiter = ({
       hits.set(key, list);
       return { ok: true };
     },
-    start(key) {
-      busy.add(key);
+    start(key, controller) {
+      running.get(key)?.abort();
+      running.set(key, controller);
     },
-    finish(key) {
-      busy.delete(key);
+    finish(key, controller) {
+      // A newer answer may have taken over
+      if (running.get(key) === controller) running.delete(key);
     },
   };
 };

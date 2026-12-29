@@ -168,7 +168,7 @@ test("rejects bad history", () => {
 
 /* ---------- rate limit ---------- */
 
-test("rate limiter: per minute, per day, one at a time", () => {
+test("rate limiter: per minute, per day", () => {
   let now = 0;
   const limiter = createRateLimiter({
     perMinute: 2,
@@ -185,9 +185,24 @@ test("rate limiter: per minute, per day, one at a time", () => {
   const day = limiter.check("a");
   assert.equal(day.ok, false);
   assert.match(day.message, /today/);
+});
 
-  limiter.start("c");
-  assert.equal(limiter.check("c").ok, false);
-  limiter.finish("c");
-  assert.ok(limiter.check("c").ok);
+test("rate limiter: a new answer stops the one before it", () => {
+  const limiter = createRateLimiter();
+  const first = new AbortController();
+  const second = new AbortController();
+  const third = new AbortController();
+  const other = new AbortController();
+
+  limiter.start("a", first);
+  limiter.start("b", other);
+  assert.ok(limiter.check("a").ok);
+  limiter.start("a", second);
+  assert.ok(first.signal.aborted);
+  assert.equal(other.signal.aborted, false);
+
+  // The first one ending late must not hide the second
+  limiter.finish("a", first);
+  limiter.start("a", third);
+  assert.ok(second.signal.aborted);
 });

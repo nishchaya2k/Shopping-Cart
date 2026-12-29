@@ -52,8 +52,9 @@ const AccountMenu = () => {
 
   const onLogout = async () => {
     close();
-    await dispatch(logout());
-    toast("Signed out", { icon: "👋" });
+    const { error, payload } = await dispatch(logout());
+    if (error) toast.error(payload, { id: payload });
+    else toast("Signed out", { icon: "👋" });
   };
 
   return (

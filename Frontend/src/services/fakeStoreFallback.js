@@ -64,12 +64,6 @@ const SORTERS = {
   "name-asc": (a, b) => a.title.localeCompare(b.title),
 };
 
-const createNotFoundError = (message) => {
-  const error = new Error(message);
-  error.status = 404;
-  return error;
-};
-
 // FakeStore only has ~20 products, so fetch them once and filter in memory
 let productsPromise = null;
 const getAllProducts = () => {
@@ -157,7 +151,7 @@ export const fetchFromFakeStore = async (endpoint, params = {}) => {
     if (!id) return listProducts(all, params);
 
     const product = all.find((item) => item.id === String(id));
-    if (!product) throw createNotFoundError("Product not found");
+    if (!product) throw new Error("Product not found");
     if (!sub) return product;
 
     if (sub === "related") {
@@ -172,5 +166,5 @@ export const fetchFromFakeStore = async (endpoint, params = {}) => {
     }
   }
 
-  throw createNotFoundError(`Route not found: ${endpoint}`);
+  throw new Error(`Route not found: ${endpoint}`);
 };

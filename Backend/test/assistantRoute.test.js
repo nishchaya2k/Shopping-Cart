@@ -100,3 +100,60 @@ test("route returns 429 JSON when rate limited, 400 for bad input", async () => 
     server.close();
   }
 });
+
+// The first run ignores the abort until release(), like a slow database lookup
+const startSlowServer = () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let runs = 0;
+  const handler = makeChatHandler({
+    limiter: createRateLimiter(),
+    providerFactory: () => ({}),
+    run: async ({ emit }) => {
+      runs += 1;
+      if (runs === 1) await gate;
+      else emit("text", { delta: "Second answer" });
+    },
+  });
+  return startServer(handler).then((started) => ({ ...started, release }));
+};
+
+const QUESTION = { messages: [{ role: "user", text: "hi" }] };
+
+test("route answers a new question while an old one is still ending", async () => {
+  const { server, url, release } = await startSlowServer();
+  try {
+    const controller = new AbortController();
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(QUESTION),
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    const second = await post(url, QUESTION);
+    assert.equal(second.status, 200);
+    assert.match(await second.text(), /Second answer[^]*event: done/);
+  } finally {
+    release();
+    server.close();
+  }
+});
+
+test("route tells a chat that is still open why its answer stopped", async () => {
+  const { server, url, release } = await startSlowServer();
+  try {
+    const first = await post(url, QUESTION);
+    await (await post(url, QUESTION)).text();
+    release();
+    const body = await first.text();
+    assert.match(body, /event: error[^]*you asked a new question/);
+    assert.doesNotMatch(body, /event: done/);
+  } finally {
+    release();
+    server.close();
+  }
+});

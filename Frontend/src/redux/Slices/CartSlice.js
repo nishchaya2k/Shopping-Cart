@@ -6,77 +6,80 @@ import { getQuantityError } from "../../utils/cartLimits";
 /**
  * state.cart.cart is a list of { item: product, quantity }.
  *
- * Signed in: every change goes to the server, and the server's cart
- * replaces ours. Guest: changes happen here and are saved to localStorage
- * (see Store.js).
+ * Every action below returns the new list, and the slice stores it.
+ * Signed in: the server changes the cart and sends it back.
+ * Guest: we change the list here, and Store.js saves it to localStorage.
+ *
+ * An action that fails throws an Error; useCart shows its message.
  */
 
-// Server returns [{ product, quantity }]; we keep [{ item, quantity }]
+// The server sends { items: [{ product, quantity }] }
 const convertServerCart = (serverCart) =>
   serverCart.items.map(({ product, quantity }) => ({
     item: product,
     quantity,
   }));
 
-const isSignedIn = (getState) => Boolean(getState().auth.user);
+// For guests: the same list with one product changed or left out
+const changeQuantity = (list, product, quantity) =>
+  list.map((entry) =>
+    entry.item.id === product.id ? { ...entry, quantity } : entry,
+  );
+const withoutProduct = (list, product) =>
+  list.filter((entry) => entry.item.id !== product.id);
 
-const findQuantity = (getState, productId) =>
-  getState().cart.cart.find((entry) => entry.item.id === productId)?.quantity ??
-  0;
-
-/* ---------- thunks used by components ---------- */
+/* ---------- used by components, through useCart ---------- */
 
 export const addToCart = createAsyncThunk(
   "cart/add",
-  async ({ product, quantity = 1 }, { getState, rejectWithValue }) => {
-    const error = getQuantityError(
-      product,
-      findQuantity(getState, product.id) + quantity,
-    );
-    if (error) return rejectWithValue(error);
+  async ({ product, quantity }, { getState }) => {
+    const { auth, cart } = getState();
+    const entry = cart.cart.find(({ item }) => item.id === product.id);
+    const newQuantity = (entry?.quantity ?? 0) + quantity;
 
-    if (!isSignedIn(getState)) return { local: "add", product, quantity };
-    try {
-      return { server: await cartApi.addItem(product.id, quantity) };
-    } catch (err) {
-      return rejectWithValue(err.message);
+    const error = getQuantityError(product, newQuantity);
+    if (error) throw new Error(error);
+
+    if (auth.user) {
+      return convertServerCart(await cartApi.addItem(product.id, quantity));
     }
+    if (entry) return changeQuantity(cart.cart, product, newQuantity);
+    return [...cart.cart, { item: product, quantity }];
   },
 );
 
 export const setQuantity = createAsyncThunk(
   "cart/setQuantity",
-  async ({ product, quantity }, { getState, rejectWithValue }) => {
+  async ({ product, quantity }, { getState }) => {
     const error = getQuantityError(product, quantity);
-    if (error) return rejectWithValue(error);
+    if (error) throw new Error(error);
 
-    if (!isSignedIn(getState)) return { local: "set", product, quantity };
-    try {
-      return { server: await cartApi.updateItem(product.id, quantity) };
-    } catch (err) {
-      return rejectWithValue(err.message);
+    const { auth, cart } = getState();
+    if (auth.user) {
+      return convertServerCart(await cartApi.updateItem(product.id, quantity));
     }
+    if (quantity === 0) return withoutProduct(cart.cart, product);
+    return changeQuantity(cart.cart, product, quantity);
   },
 );
 
 export const removeFromCart = createAsyncThunk(
   "cart/remove",
-  async (product, { getState, rejectWithValue }) => {
-    if (!isSignedIn(getState)) return { local: "remove", product };
-    try {
-      return { server: await cartApi.removeItem(product.id) };
-    } catch (err) {
-      return rejectWithValue(err.message);
+  async (product, { getState }) => {
+    const { auth, cart } = getState();
+    if (auth.user) {
+      return convertServerCart(await cartApi.removeItem(product.id));
     }
+    return withoutProduct(cart.cart, product);
   },
 );
 
-/* ---------- thunks used when signing in ---------- */
+/* ---------- used when signing in ---------- */
 
 // Load the saved cart (app start, already signed in)
-export const fetchCart = createAsyncThunk("cart/fetch", async () => ({
-  server: await cartApi.getCart(),
-}));
+export const fetchCart = createAsyncThunk("cart/fetch", async () =>
+  convertServerCart(await cartApi.getCart()),
+);
 
 // Right after sign in: move the guest cart into the saved cart
 export const mergeGuestCart = createAsyncThunk(
@@ -86,35 +89,16 @@ export const mergeGuestCart = createAsyncThunk(
       productId: entry.item.id,
       quantity: entry.quantity,
     }));
-    const server = await cartApi.mergeCart(items);
+    const serverCart = await cartApi.mergeCart(items);
     clearGuestCart();
-    return { server };
+    return convertServerCart(serverCart);
   },
 );
 
 /* ---------- slice ---------- */
 
-// One handler for every thunk result: server cart, or a local change
-const applyResult = (state, { payload }) => {
-  if (payload.server) {
-    state.cart = convertServerCart(payload.server);
-    return;
-  }
-
-  const { local, product, quantity } = payload;
-  const entry = state.cart.find((cartItem) => cartItem.item.id === product.id);
-
-  if (local === "add") {
-    if (entry) entry.quantity += quantity;
-    else state.cart.push({ item: product, quantity });
-  } else if (local === "set" && entry) {
-    entry.quantity = quantity;
-  }
-  if (local === "remove" || (local === "set" && quantity === 0)) {
-    state.cart = state.cart.filter(
-      (cartItem) => cartItem.item.id !== product.id,
-    );
-  }
+const saveCart = (state, action) => {
+  state.cart = action.payload;
 };
 
 const CartSlice = createSlice({
@@ -130,11 +114,11 @@ const CartSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(addToCart.fulfilled, applyResult)
-      .addCase(setQuantity.fulfilled, applyResult)
-      .addCase(removeFromCart.fulfilled, applyResult)
-      .addCase(fetchCart.fulfilled, applyResult)
-      .addCase(mergeGuestCart.fulfilled, applyResult);
+      .addCase(addToCart.fulfilled, saveCart)
+      .addCase(setQuantity.fulfilled, saveCart)
+      .addCase(removeFromCart.fulfilled, saveCart)
+      .addCase(fetchCart.fulfilled, saveCart)
+      .addCase(mergeGuestCart.fulfilled, saveCart);
   },
 });
 

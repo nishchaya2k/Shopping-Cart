@@ -44,17 +44,18 @@ export const makeChatHandler = ({
     res.flushHeaders?.();
 
     const emit = (event, data) => {
-      if (res.writableEnded) return;
+      if (res.writableEnded || res.destroyed) return;
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
-    // Stop calling the model if the buyer closes the chat or the tab
+    // Stop calling the model if the buyer closes the chat or the tab, or asks
+    // something new (limiter.start)
     const controller = new AbortController();
     res.on("close", () => {
       if (!res.writableFinished) controller.abort();
     });
 
-    limiter.start(key);
+    limiter.start(key, controller);
     try {
       await run({
         user: req.user,
@@ -63,9 +64,15 @@ export const makeChatHandler = ({
         emit,
         signal: controller.signal,
       });
+      controller.signal.throwIfAborted();
       emit("done", {});
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (controller.signal.aborted) {
+        // Only seen if this chat is still open, e.g. in another tab
+        emit("error", {
+          message: "Stopped, because you asked a new question.",
+        });
+      } else {
         if (!(error instanceof ApiError)) {
           console.error("Assistant failed:", error);
         }
@@ -77,7 +84,7 @@ export const makeChatHandler = ({
         });
       }
     } finally {
-      limiter.finish(key);
+      limiter.finish(key, controller);
       res.end();
     }
   });

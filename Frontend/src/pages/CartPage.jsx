@@ -1,19 +1,68 @@
 import React, { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { FiArrowRight, FiShoppingBag } from "react-icons/fi";
+import { toast } from "react-hot-toast";
+import { FiArrowRight, FiShoppingBag, FiTrash2 } from "react-icons/fi";
 
-import CartItem from "../components/Cart/CartItem";
 import CartSuggestions from "../components/Cart/CartSuggestions";
 import OrderSummary from "../components/Checkout/OrderSummary";
 import PageLayout from "../components/Layout/PageLayout";
+import ProductRow from "../components/Product/ProductRow";
 import ProductRowList from "../components/Product/ProductRowList";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
+import IconButton from "../components/ui/IconButton";
 import PageTitle from "../components/ui/PageTitle";
+import QuantitySelector from "../components/ui/QuantitySelector";
 import useCart from "../hooks/useCart";
+import { getMaxQuantity } from "../utils/cartLimits";
 import { calculateTotals, FREE_SHIPPING_THRESHOLD } from "../utils/cartTotals";
 import { formatCount, formatCurrency } from "../utils/formatters";
+
+/** One row on the Cart page: product, quantity, line price, remove. */
+const CartItem = ({ product, quantity }) => {
+  const cart = useCart();
+
+  const removeFromCart = async () => {
+    if (await cart.remove(product)) toast.success("Item removed");
+  };
+
+  return (
+    <ProductRow
+      product={product}
+      actions={
+        <>
+          <span className="text-base font-semibold tabular-nums text-ink-900 sm:text-lg">
+            {formatCurrency(product.price * quantity)}
+          </span>
+          <IconButton
+            variant="outline"
+            size="sm"
+            aria-label={`Remove ${product.title} from cart`}
+            onClick={removeFromCart}
+          >
+            <FiTrash2 className="h-4 w-4" />
+          </IconButton>
+        </>
+      }
+    >
+      <div className="mt-1 flex items-center gap-3">
+        <QuantitySelector
+          size="sm"
+          value={quantity}
+          max={Math.max(quantity, getMaxQuantity(product))}
+          onChange={(next) => cart.setQuantity(product, next)}
+          label={`quantity of ${product.title}`}
+        />
+        {quantity > 1 && (
+          <span className="text-xs text-ink-500">
+            {formatCurrency(product.price)} each
+          </span>
+        )}
+      </div>
+    </ProductRow>
+  );
+};
 
 const CartPage = () => {
   const { items } = useCart();

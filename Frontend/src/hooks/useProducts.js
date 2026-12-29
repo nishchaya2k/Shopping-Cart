@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { DEFAULT_SORT } from "../config/sortOptions";
-import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
+
 import useFetch from "./useFetch";
-import useDebounce from "./useDebounce";
+import { getProducts } from "../services/productApi";
+import { DEFAULT_PRICE_RANGE, isDefaultPriceRange } from "../config/priceRange";
+import { DEFAULT_SORT } from "../config/sortOptions";
+
+/** Returns `value` once it has stopped changing for `delay` ms. */
+const useDebounce = (value, delay = 300) => {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+
+  return debounced;
+};
 
 const PAGE_SIZE = 20;
 
@@ -42,7 +55,10 @@ const useProducts = () => {
     [categories, debouncedPrice, priceIsDefault, query, sort, page],
   );
 
-  const { data, loading, error } = useFetch("products", params);
+  const { data, loading, error } = useFetch(
+    () => getProducts(params),
+    [params],
+  );
 
   const toggleCategory = useCallback((value) => {
     setCategories((prev) =>

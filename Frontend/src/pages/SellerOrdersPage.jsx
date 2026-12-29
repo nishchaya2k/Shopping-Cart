@@ -3,16 +3,41 @@ import { useSearchParams } from "react-router-dom";
 import { FiPackage } from "react-icons/fi";
 
 import PageLayout from "../components/Layout/PageLayout";
-import OrderStatusTabs from "../components/Seller/OrderStatusTabs";
 import SellerOrderCard from "../components/Seller/SellerOrderCard";
 import AsyncContent from "../components/ui/AsyncContent";
 import BackLink from "../components/ui/BackLink";
 import EmptyState from "../components/ui/EmptyState";
 import PageTitle from "../components/ui/PageTitle";
 import SkeletonList from "../components/ui/SkeletonList";
-import useRequest from "../hooks/useRequest";
+import useFetch from "../hooks/useFetch";
 import useRequireSeller from "../hooks/useRequireSeller";
 import { getSellerOrders } from "../services/sellerApi";
+import { joinClassNames } from "../utils/joinClassNames";
+
+/** Tabs over the seller's orders. tabs: [{ status, label }] */
+const OrderStatusTabs = ({ tabs, current, onSelect }) => (
+  <nav
+    aria-label="Filter orders"
+    className="mb-6 flex gap-1 overflow-x-auto border-b border-ink-200"
+  >
+    {tabs.map(({ status, label }) => (
+      <button
+        key={label}
+        type="button"
+        onClick={() => onSelect(status)}
+        aria-current={status === current ? "page" : undefined}
+        className={joinClassNames(
+          "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+          status === current
+            ? "border-brand-600 text-ink-900"
+            : "border-transparent text-ink-500 hover:text-ink-800",
+        )}
+      >
+        {label}
+      </button>
+    ))}
+  </nav>
+);
 
 const TABS = [
   {
@@ -44,10 +69,10 @@ const SellerOrdersPage = () => {
     TABS.find(({ status }) => status === searchParams.get("status")) ?? TABS[0];
   const selectTab = (status) => setSearchParams(status ? { status } : {});
 
-  const request = useRequest(
-    seller ? () => getSellerOrders(tab.status) : null,
-    [seller, tab.status],
-  );
+  const request = useFetch(seller ? () => getSellerOrders(tab.status) : null, [
+    seller,
+    tab.status,
+  ]);
 
   return (
     <PageLayout className="max-w-3xl">

@@ -8,6 +8,9 @@ import App from "./App";
 import { store } from "./redux/Store";
 import "./index.css";
 
+// Older versions kept the login token here. It's in httpOnly cookies now.
+localStorage.removeItem("accessToken");
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(

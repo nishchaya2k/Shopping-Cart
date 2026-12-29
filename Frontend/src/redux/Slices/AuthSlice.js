@@ -1,39 +1,23 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { toast } from "react-hot-toast";
 import * as authApi from "../../services/authApi";
-import {
-  clearSignInMarker,
-  getSignInMarker,
-  setSignInMarker,
-} from "../../services/signInMarker";
 import { SESSION_EXPIRED } from "../../services/session";
 import { fetchCart, mergeGuestCart, resetCart } from "./CartSlice";
 
 // After sign in / sign up: remember the user, then move the guest cart
 // into their saved cart. A failed merge doesn't block signing in.
 const finishSignIn = async (user, dispatch) => {
-  setSignInMarker();
   dispatch(AuthSlice.actions.signedIn(user));
   await dispatch(mergeGuestCart());
   return user;
 };
 
-// On app start: if this browser is signed in, load the user. Any failure just
-// means "not signed in". (An expired login is renewed on the way, see api.js.)
-const getSavedUser = async () => {
-  if (!getSignInMarker()) return null;
-  try {
-    return await authApi.getCurrentUser();
-  } catch {
-    return null;
-  }
-};
-
+// On app start: ask the backend who is signed in. An error means a guest.
 export const loadCurrentUser = createAsyncThunk(
   "auth/load",
   async (_, { dispatch }) => {
-    const user = await getSavedUser();
-    if (user) dispatch(fetchCart());
+    const user = await authApi.getCurrentUser();
+    dispatch(fetchCart());
     return user;
   },
 );
@@ -64,16 +48,18 @@ export const register = createAsyncThunk(
   },
 );
 
+// Only the backend can delete the login cookies, so if it can't be reached
+// the user stays signed in and sees the error.
 export const logout = createAsyncThunk(
   "auth/logout",
-  async (_, { dispatch }) => {
+  async (_, { dispatch, rejectWithValue }) => {
     try {
       await authApi.logoutUser();
-    } finally {
-      // Sign out locally even if the server call fails
-      clearSignInMarker();
-      dispatch(resetCart());
+    } catch (err) {
+      return rejectWithValue(err.message);
     }
+    dispatch(resetCart());
+    return null;
   },
 );
 
@@ -117,9 +103,6 @@ const AuthSlice = createSlice({
         state.user = action.payload;
       })
       .addCase(logout.fulfilled, (state) => {
-        state.user = null;
-      })
-      .addCase(logout.rejected, (state) => {
         state.user = null;
       });
   },

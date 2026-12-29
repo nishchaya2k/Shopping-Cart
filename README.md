@@ -25,12 +25,12 @@ Backend/    Express 5 + Mongoose API (same setup as streamify-backend)
 
 | Folder | What goes there |
 | --- | --- |
-| `pages/` | One file per page and nothing else, named like `CartPage.jsx`. `routes.jsx` maps URLs to them and loads every page except Home on demand |
-| `components/` | Grouped by feature (`Product/`, `Cart/`, `Seller/`...). Shared building blocks are in `ui/`, page shell and error screens in `Layout/` |
-| `hooks/` | Shared state and data loading logic |
+| `pages/` | One file per page, named like `CartPage.jsx`. Small pieces used only by that page are at the top of its file. `routes.jsx` maps URLs to them and loads every page except Home on demand |
+| `components/` | Pieces that are big or used in several places, grouped by feature (`Product/`, `Cart/`, `Seller/`...). Shared building blocks are in `ui/`, page shell and error screens in `Layout/` |
+| `hooks/` | Shared state and data loading logic. `useFetch` loads data for every page |
 | `services/` | API calls and browser storage |
 | `redux/` | Store and slices |
-| `config/` | Fixed settings: API address, brand name, sort options |
+| `config/` | Fixed settings: API address, sort options, price range |
 | `utils/` | Small helper functions with no React in them |
 
 ## Run locally
@@ -103,7 +103,7 @@ It uses Google Gemini. Get a free API key from [Google AI Studio](https://aistud
 | `GEMINI_MODEL` | No | Default `gemini-3.5-flash`. If it's busy (503, retried once first), out of free quota (429) or not found, the assistant tries `gemini-2.5-flash`, `gemini-flash-latest`, then `gemini-3.1-flash-lite` |
 | `ASSISTANT_PROVIDER` | No | Default `gemini`. To use another AI provider, add a folder next to `Backend/src/assistant/providers/gemini/` with the same `streamTurn` function and list it in `providers/index.js` |
 
-Limits are in `Backend/src/assistant/config.js`: at most 5 rounds of lookups per question, 8 questions a minute and 150 a day per buyer, one answer at a time. The per-buyer limits are counted in memory, so on Vercel each running instance counts separately. The free Gemini tier has its own, lower per-minute limit; when it's hit the assistant says it's busy and to try again in a minute. Other Gemini errors show their status code in the chat, and the full reason is in the server logs (on Vercel: the backend project's Logs tab, search for "Gemini request failed").
+Limits are in `Backend/src/assistant/config.js`: at most 5 rounds of lookups per question, 8 questions a minute and 150 a day per buyer, one answer at a time (a new question stops the answer before it). The per-buyer limits are counted in memory, so on Vercel each running instance counts separately. The free Gemini tier has its own, lower per-minute limit; when it's hit the assistant says it's busy and to try again in a minute. Other Gemini errors show their status code in the chat, and the full reason is in the server logs (on Vercel: the backend project's Logs tab, search for "Gemini request failed").
 
 Code: `Backend/src/assistant/` (tools, prompt, provider), `Frontend/src/components/Assistant/`.
 

@@ -1,7 +1,6 @@
 import axios from "axios";
 import { fetchFromFakeStore } from "./fakeStoreFallback";
-import { refreshSession, SESSION_EXPIRED } from "./session";
-import { getSignInMarker } from "./signInMarker";
+import { refreshSession } from "./session";
 import { BASE_URL } from "../config/api";
 
 // Turned on when the backend can't be reached (see fetchDataFromApi)
@@ -13,33 +12,17 @@ export const api = axios.create({
   timeout: 8000,
 });
 
-// The browser adds the login cookies by itself. We only note which sign-in
-// the request belongs to, for the 401 handling below.
-api.interceptors.request.use((config) => {
-  config.signInMarker = getSignInMarker();
-  return config;
-});
-
 // A 401 here means a wrong password, not an expired session
 const NO_REFRESH = ["/users/login", "/users/register"];
 
-// Login expired mid-visit: renew it and send the request again
+// Login expired: get new cookies, then send the same request again
 api.interceptors.response.use(undefined, async (err) => {
   const { config, response } = err;
-  if (
-    response?.status !== 401 ||
-    !config.signInMarker ||
-    config.retried ||
-    NO_REFRESH.includes(config.url)
-  ) {
-    throw err;
-  }
+  const canRetry = !config?.retried && !NO_REFRESH.includes(config?.url);
+  if (response?.status !== 401 || !canRetry) throw err;
 
-  if (await refreshSession(config.signInMarker)) {
-    return api({ ...config, retried: true });
-  }
-  if (!getSignInMarker()) response.data = { message: SESSION_EXPIRED };
-  throw err;
+  await refreshSession();
+  return api({ ...config, retried: true });
 });
 
 const cleanParams = (params) =>
@@ -49,15 +32,12 @@ const cleanParams = (params) =>
     ),
   );
 
-export const createApiError = (err) => {
-  const error = new Error(
-    err?.response?.data?.message ||
-      err?.message ||
+const createApiError = (err) =>
+  new Error(
+    err.response?.data?.message ||
+      err.message ||
       "Something went wrong. Please try again.",
   );
-  error.status = err?.response?.status ?? err?.status;
-  return error;
-};
 
 // Backend unreachable (no response) or a 5xx means "backend is broken".
 // 4xx (bad id, not found, bad filter) is a real answer and is shown as-is.
@@ -80,18 +60,16 @@ const fromFallback = async (endpoint, params) => {
  *
  * @param {string} endpoint - e.g. "products" or "products/123"
  * @param {object} [params] - query params, empty values are dropped
- * @param {AbortSignal} [signal]
  */
-export const fetchDataFromApi = async (endpoint, params, signal) => {
+export const fetchDataFromApi = async (endpoint, params) => {
   const query = cleanParams(params);
 
   if (useFallbackOnly) return fromFallback(endpoint, query);
 
   try {
-    const { data } = await api.get(`/${endpoint}`, { params: query, signal });
+    const { data } = await api.get(`/${endpoint}`, { params: query });
     return data.data;
   } catch (err) {
-    if (axios.isCancel(err)) throw err;
     if (!isBackendFailure(err)) throw createApiError(err);
 
     console.warn(
