@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { FiAlertCircle } from "react-icons/fi";
 
 import FormattedText from "./FormattedText";
-import AssistantProductCard from "./AssistantProductCard";
-import AssistantCartCard from "./AssistantCartCard";
-import AssistantOrderCard from "./AssistantOrderCard";
+import {
+  AssistantCartCard,
+  AssistantOrderCard,
+  AssistantProductCard,
+} from "./AssistantCards";
 import AssistantAddToCartCard from "./AssistantAddToCartCard";
 
 const PRODUCTS_SHOWN_AT_FIRST = 4;

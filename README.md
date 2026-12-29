@@ -25,12 +25,12 @@ Backend/    Express 5 + Mongoose API (same setup as streamify-backend)
 
 | Folder | What goes there |
 | --- | --- |
-| `pages/` | One file per page and nothing else, named like `CartPage.jsx`. `routes.jsx` maps URLs to them and loads every page except Home on demand |
-| `components/` | Grouped by feature (`Product/`, `Cart/`, `Seller/`...). Shared building blocks are in `ui/`, page shell and error screens in `Layout/` |
-| `hooks/` | Shared state and data loading logic |
+| `pages/` | One file per page, named like `CartPage.jsx`. Small pieces used only by that page are at the top of its file. `routes.jsx` maps URLs to them and loads every page except Home on demand |
+| `components/` | Pieces that are big or used in several places, grouped by feature (`Product/`, `Cart/`, `Seller/`...). Shared building blocks are in `ui/`, page shell and error screens in `Layout/` |
+| `hooks/` | Shared state and data loading logic. `useFetch` loads data for every page |
 | `services/` | API calls and browser storage |
 | `redux/` | Store and slices |
-| `config/` | Fixed settings: API address, brand name, sort options |
+| `config/` | Fixed settings: API address, sort options, price range |
 | `utils/` | Small helper functions with no React in them |
 
 ## Run locally

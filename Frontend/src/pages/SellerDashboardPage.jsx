@@ -1,11 +1,14 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 
 import PageLayout from "../components/Layout/PageLayout";
 import OrdersToShip from "../components/Seller/OrdersToShip";
 import SellerProducts from "../components/Seller/SellerProducts";
-import ShopStats from "../components/Seller/ShopStats";
+import AsyncContent from "../components/ui/AsyncContent";
+import Card from "../components/ui/Card";
 import PageTitle from "../components/ui/PageTitle";
+import Skeleton from "../components/ui/Skeleton";
 import useFetch from "../hooks/useFetch";
 import useRequireSeller from "../hooks/useRequireSeller";
 import {
@@ -14,6 +17,49 @@ import {
   getSellerDashboard,
   getSellerOrders,
 } from "../services/sellerApi";
+import { formatCurrency } from "../utils/formatters";
+
+/** A number with a label, e.g. "Products 0". With `to`, it's a link. */
+const StatCard = ({ label, value, to }) => {
+  const linkProps = to && {
+    as: Link,
+    to,
+    className: "block p-5 transition-shadow hover:shadow-card-hover",
+  };
+
+  return (
+    <Card className="block p-5" {...linkProps}>
+      <p className="text-xs font-medium uppercase tracking-wider text-ink-500">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-bold tracking-tight text-ink-900">
+        {value}
+      </p>
+    </Card>
+  );
+};
+
+/** Products, orders, orders to ship and sales, as four tiles. */
+const ShopStats = ({ request }) => (
+  <AsyncContent
+    request={request}
+    skeleton={<Skeleton className="h-28 w-full" rounded="rounded-2xl" />}
+    errorTitle="Couldn't load your shop"
+  >
+    {({ products, orders, toShip, sales }) => (
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Products" value={products} />
+        <StatCard label="Orders" value={orders} to="/seller/orders" />
+        <StatCard
+          label="To ship"
+          value={toShip}
+          to="/seller/orders?status=placed"
+        />
+        <StatCard label="Sales" value={formatCurrency(sales)} />
+      </div>
+    )}
+  </AsyncContent>
+);
 
 const getOrdersToShip = () => getSellerOrders("placed");
 

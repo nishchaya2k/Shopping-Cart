@@ -1,20 +1,70 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { FiCheck, FiPlus, FiShoppingBag } from "react-icons/fi";
 
-import ProductBadges from "./ProductBadges";
-import ProductCardImage from "./ProductCardImage";
 import ProductPrice from "./ProductPrice";
 import RatingStars from "./RatingStars";
 import StockLabel from "./StockLabel";
+import Badge from "../ui/Badge";
 import WishlistButton from "../Wishlist/WishlistButton";
 import useCart from "../../hooks/useCart";
 import useWishlist from "../../hooks/useWishlist";
 import { hasFreeShipping } from "../../utils/cartTotals";
-import { joinClassNames } from "../../utils/joinClassNames";
 import { formatCategoryLabel, truncate } from "../../utils/formatters";
-import { isOutOfStock } from "../../utils/productHelpers";
+import { joinClassNames } from "../../utils/joinClassNames";
+import {
+  getDiscountPercent,
+  isBestseller,
+  isNewArrival,
+  isOutOfStock,
+} from "../../utils/productHelpers";
+
+/** The card's picture, with a shimmer until it has loaded. */
+const ProductCardImage = ({ src, alt }) => {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      {!loaded && <div aria-hidden className="skeleton absolute inset-0" />}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+        className={joinClassNames(
+          "absolute inset-0 m-auto h-[76%] w-[76%] object-contain mix-blend-multiply",
+          "transition-transform duration-300 ease-out will-change-transform",
+          "group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+          loaded ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </>
+  );
+};
+
+/** "−20%", "New" and "Bestseller" badges, whichever apply. */
+const ProductBadges = ({ product }) => {
+  const discount = getDiscountPercent(product);
+  return (
+    <>
+      {discount > 0 && (
+        <Badge tone="danger" size="sm" className="shadow-xs">
+          −{discount}%
+        </Badge>
+      )}
+      {isNewArrival(product) && (
+        <Badge tone="dark" size="sm" className="shadow-xs">
+          New
+        </Badge>
+      )}
+      {isBestseller(product) && (
+        <Badge tone="accent" size="sm" className="shadow-xs">
+          Bestseller
+        </Badge>
+      )}
+    </>
+  );
+};
 
 /** Wide button over the picture, shown on hover (always on phones). */
 const QuickAddButton = ({ inCart, outOfStock, onClick }) => (
